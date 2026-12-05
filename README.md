@@ -2,7 +2,44 @@
 
 A reusable foundation for .NET projects built on Microsoft Orleans, with Aspire for local development and a ConsoleAppFramework CLI.
 
-**Status:** plan only. No code yet. Read [docs/PLAN.md](docs/PLAN.md).
+**Status:** phases 0 to 3 of [docs/PLAN.md](docs/PLAN.md) are built and verified as **PingPong**, a deliberately tiny reference app: players ping, the server pongs and counts hits, a leaderboard ranks them. See [section 13 of the plan](docs/PLAN.md#13-reference-implementation-pingpong-phases-0-to-3) for what was run to verify it.
+
+## Run it
+
+```bash
+# Everything, with the Aspire dashboard (needs Docker): Postgres, migrate step, host
+dotnet run --project src/PingPong.AppHost
+
+# Or just the host, no database (localhost clustering, in-memory storage)
+dotnet run --project src/PingPong.Host            # http://localhost:5103
+
+# Play
+dotnet run --project src/PingPong.Cli -- players ping alice -m hello
+dotnet run --project src/PingPong.Cli -- players rally alice -n 50
+dotnet run --project src/PingPong.Cli -- players list
+PINGPONG_ADMIN_KEY=dev-admin-key dotnet run --project src/PingPong.Cli -- ops info
+
+# Test
+dotnet test --solution PingPong.slnx
+```
+
+The CLI reads `PINGPONG_API_URL` (default `http://localhost:5103`) and `PINGPONG_ADMIN_KEY` for `ops` commands.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/PingPong.Contracts` | HTTP DTOs and routes. No packages. |
+| `src/PingPong.Domain` | Grains and their stored state. Never references Contracts. |
+| `src/PingPong.Host` | The one process: Orleans silo + HTTP API + startup guard. |
+| `src/PingPong.Cli` | `pingpong` CLI. HTTP only. |
+| `src/PingPong.Migrate` | One-shot migrate step for `db/migrations/*.sql`. |
+| `src/PingPong.ServiceDefaults` | OpenTelemetry, health checks, resilience. |
+| `src/PingPong.AppHost` | Aspire 17 AppHost (dev and publish only). |
+| `tests/PingPong.Tests` | Grain, API, startup guard and architecture tests. |
+| `deploy/compose` | Compose files from `aspire publish`, committed without secrets. |
+| `deploy/backup` | `backup.sh` and `restore.sh` for the Compose stack. |
+| `scripts` | Smoke tests CI runs against real Postgres and the Compose stack. |
 
 ## The plan in one minute
 

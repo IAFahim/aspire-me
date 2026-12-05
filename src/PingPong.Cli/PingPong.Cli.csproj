@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ConsoleAppFramework CLI. Talks HTTP only: no Orleans reference, ever. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>pingpong</AssemblyName>
+    <RootNamespace>PingPong.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ConsoleAppFramework">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PingPong.Contracts\PingPong.Contracts.csproj" />
+  </ItemGroup>
+</Project>

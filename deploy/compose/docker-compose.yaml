@@ -1,0 +1,75 @@
+services:
+  postgres:
+    image: "docker.io/library/postgres:18.6"
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: "scram-sha-256"
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_DB: "pingpong"
+    expose:
+      - "5432"
+    volumes:
+      - type: "volume"
+        target: "/var/lib/postgresql"
+        source: "pingpong-postgres-data"
+        read_only: false
+    networks:
+      - "aspire"
+    restart: "unless-stopped"
+    healthcheck:
+      test:
+        - "CMD-SHELL"
+        - "pg_isready -U postgres -d pingpong"
+      interval: "5s"
+      timeout: "5s"
+      retries: 12
+      start_period: "5s"
+  migrate:
+    image: "${MIGRATE_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ConnectionStrings__pingpong-db: "Host=postgres;Port=5432;Username=postgres;Password=${POSTGRES_PASSWORD};Database=pingpong"
+      ConnectionStrings__pingpong_db: "Host=postgres;Port=5432;Username=postgres;Password=${POSTGRES_PASSWORD};Database=pingpong"
+      PINGPONG_DB_HOST: "postgres"
+      PINGPONG_DB_PORT: "5432"
+      PINGPONG_DB_USERNAME: "postgres"
+      PINGPONG_DB_PASSWORD: "${POSTGRES_PASSWORD}"
+      PINGPONG_DB_URI: "postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/pingpong"
+      PINGPONG_DB_JDBCCONNECTIONSTRING: "jdbc:postgresql://postgres:5432/pingpong"
+      PINGPONG_DB_DATABASENAME: "pingpong"
+    depends_on:
+      postgres:
+        condition: "service_healthy"
+    networks:
+      - "aspire"
+  host:
+    image: "${HOST_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${HOST_PORT}"
+      ConnectionStrings__pingpong-db: "Host=postgres;Port=5432;Username=postgres;Password=${POSTGRES_PASSWORD};Database=pingpong"
+      ConnectionStrings__pingpong_db: "Host=postgres;Port=5432;Username=postgres;Password=${POSTGRES_PASSWORD};Database=pingpong"
+      PINGPONG_DB_HOST: "postgres"
+      PINGPONG_DB_PORT: "5432"
+      PINGPONG_DB_USERNAME: "postgres"
+      PINGPONG_DB_PASSWORD: "${POSTGRES_PASSWORD}"
+      PINGPONG_DB_URI: "postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/pingpong"
+      PINGPONG_DB_JDBCCONNECTIONSTRING: "jdbc:postgresql://postgres:5432/pingpong"
+      PINGPONG_DB_DATABASENAME: "pingpong"
+      PingPong__AdminKey: "${ADMIN_KEY}"
+    ports:
+      - "127.0.0.1:${HOST_PORT}:${HOST_PORT}"
+    depends_on:
+      migrate:
+        condition: "service_completed_successfully"
+    networks:
+      - "aspire"
+    restart: "unless-stopped"
+networks:
+  aspire:
+    driver: "bridge"
+volumes:
+  pingpong-postgres-data:
+    driver: "local"

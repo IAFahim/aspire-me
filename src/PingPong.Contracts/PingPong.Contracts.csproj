@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- HTTP request/response DTOs. Base library only: no package references, ever. -->
+</Project>
