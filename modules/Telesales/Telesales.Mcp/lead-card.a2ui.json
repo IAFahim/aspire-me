@@ -12,8 +12,8 @@
       "surfaceId": "lead-card",
       "components": [
         { "id": "root", "component": "Card", "child": "card" },
-        { "id": "card", "component": "Column", "children": ["headline", "who", "contact", "lease", "divider", "history-title", "history", "telephony"] },
-        { "id": "headline", "component": "Text", "text": { "@path": "/headline" }, "variant": "h3" },
+        { "id": "card", "component": "Column", "children": ["headline", "who", "contact", "lease", "divider", "historyTitle", "history", "telephony"] },
+        { "id": "headline", "component": "Text", "text": { "@path": "/headline" }, "variant": "body" },
         { "id": "who", "component": "Row", "children": ["campaign", "status"], "justify": "spaceBetween" },
         { "id": "campaign", "component": "Text", "text": { "@path": "/campaign" }, "variant": "caption" },
         { "id": "status", "component": "Text", "text": { "@path": "/status" }, "variant": "caption" },
@@ -22,12 +22,12 @@
         { "id": "phone", "component": "Text", "text": { "@path": "/phone" } },
         { "id": "lease", "component": "Text", "text": { "@path": "/leaseUntil" }, "variant": "caption" },
         { "id": "divider", "component": "Divider" },
-        { "id": "history-title", "component": "Text", "text": "Last calls", "variant": "caption" },
+        { "id": "historyTitle", "component": "Text", "text": "Last calls", "variant": "caption" },
         { "id": "history", "component": "List", "children": { "path": "/history", "componentId": "call" } },
-        { "id": "call", "component": "Row", "children": ["call-at", "call-outcome", "call-seconds"], "justify": "spaceBetween" },
-        { "id": "call-at", "component": "Text", "text": { "@path": "at" }, "variant": "caption" },
-        { "id": "call-outcome", "component": "Text", "text": { "@path": "outcome" } },
-        { "id": "call-seconds", "component": "Text", "text": { "@path": "seconds" } },
+        { "id": "call", "component": "Row", "children": ["callAt", "callOutcome", "callSeconds"], "justify": "spaceBetween" },
+        { "id": "callAt", "component": "Text", "text": { "@path": "at" }, "variant": "caption" },
+        { "id": "callOutcome", "component": "Text", "text": { "@path": "outcome" } },
+        { "id": "callSeconds", "component": "Text", "text": { "@path": "seconds" } },
         { "id": "telephony", "component": "Text", "text": { "@path": "/telephony" }, "variant": "caption" }
       ]
     }
