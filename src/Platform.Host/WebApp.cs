@@ -21,11 +21,18 @@ internal static class WebApp
     public static WebApplication MapWebApp(this WebApplication app)
     {
         var index = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
-        app.MapFallback(async http =>
+        app.MapFallback("{**path}", async http =>
         {
+            if (Path.HasExtension(http.Request.Path.Value))
+            {
+                http.Response.StatusCode = StatusCodes.Status404NotFound;
+                return;
+            }
+
             if (!index.Exists)
             {
                 http.Response.StatusCode = StatusCodes.Status404NotFound;
+                http.Response.ContentType = "text/plain; charset=utf-8";
                 await http.Response.WriteAsync("The web app is not built into this host. Run `npm run build` at the repo root, or open the Vite dev server (Aspire resource \"web\").\n");
                 return;
             }

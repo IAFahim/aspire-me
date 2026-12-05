@@ -53,4 +53,26 @@ public sealed class MigrateTests
             }
         }
     }
+
+    [Fact]
+    public async Task A_migration_that_revokes_keeps_its_revoke_on_every_later_run()
+    {
+        Assert.SkipWhen(string.IsNullOrEmpty(Admin) || string.IsNullOrEmpty(Secret), "PLATFORM_TEST_ADMIN or PLATFORM_DB_SECRET is not set");
+        const string database = "grantcheck";
+        DatabaseMigrations[] set =
+        [
+            new(database, [new("0001_ledger.sql", "CREATE TABLE ledger (id int PRIMARY KEY); CREATE TABLE notes (id int PRIMARY KEY); REVOKE DELETE ON ledger FROM grantcheck_app;")]),
+        ];
+
+        Assert.Equal(0, await new Migrator(Admin!, Secret!, TextWriter.Null).RunAsync(set, Ct));
+        Assert.Equal(0, await new Migrator(Admin!, Secret!, TextWriter.Null).RunAsync(set, Ct));
+
+        await using var connection = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(Admin) { Database = database, Pooling = false }.ConnectionString);
+        await connection.OpenAsync(Ct);
+        const string sql = "SELECT has_table_privilege('grantcheck_app', 'ledger', 'DELETE'), has_table_privilege('grantcheck_app', 'ledger', 'INSERT'), has_table_privilege('grantcheck_app', 'notes', 'DELETE')";
+        await using var cmd = new NpgsqlCommand(sql, connection);
+        await using var reader = await cmd.ExecuteReaderAsync(Ct);
+        Assert.True(await reader.ReadAsync(Ct));
+        Assert.Equal((false, true, true), (reader.GetBoolean(0), reader.GetBoolean(1), reader.GetBoolean(2)));
+    }
 }

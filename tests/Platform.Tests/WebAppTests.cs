@@ -31,4 +31,19 @@ public sealed class WebAppTests(TestHost host) : IClassFixture<TestHost>
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
+
+    [Fact]
+    public async Task A_missing_static_file_is_404_not_401()
+    {
+        var response = await host.CreateClient().GetAsync("/assets/missing.js", Ct);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Sign_in_methods_are_public_and_say_whether_accounts_work()
+    {
+        var response = await host.CreateClient().GetAsync("/api/sign-in", Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("""{"key":true,"password":false}""", await response.Content.ReadAsStringAsync(Ct));
+    }
 }

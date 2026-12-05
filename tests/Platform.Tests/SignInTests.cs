@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Platform.Host;
 
 namespace Platform.Tests;
 
@@ -171,4 +172,11 @@ public sealed class SignInTests(TestHost host) : IClassFixture<TestHost>
     private sealed record PlatformDto(string[] Modules, string Environment);
 
     private sealed record SignedInDto(string Account, bool Operator, string Token);
+
+    [Theory]
+    [InlineData("Alice", "alice")]
+    [InlineData("  BOB ", "bob")]
+    [InlineData("carol", "carol")]
+    public void An_account_signs_in_under_one_spelling(string typed, string canonical) =>
+        Assert.Equal(canonical, PlatformApi.Canonical(typed));
 }

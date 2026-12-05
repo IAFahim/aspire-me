@@ -1,12 +1,27 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { call } from "../ui/api.ts";
 import { Field, Notice } from "../ui/components.tsx";
 import { ProblemError } from "../ui/problem.ts";
 import { useWiring } from "../ui/wiring.tsx";
-import { directoryKnown } from "./platform.ts";
+import { directoryKnown, rememberDirectory } from "./platform.ts";
 
 export function SignIn({ onSignedIn, reason }: { onSignedIn: () => void; reason: string | undefined }) {
-  const [withAccount] = useState(directoryKnown);
+  const [withAccount, setWithAccount] = useState(directoryKnown);
+
+  useEffect(() => {
+    let live = true;
+    call<{ key: boolean; password: boolean }>({ method: "GET", path: "/api/sign-in" })
+      .then((methods) => {
+        if (live) {
+          rememberDirectory(methods.password);
+          setWithAccount(methods.password);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
   const [key, setKey] = useState("");
   const [account, setAccount] = useState("");
   const [password, setPassword] = useState("");
