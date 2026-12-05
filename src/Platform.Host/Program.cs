@@ -1,4 +1,3 @@
-using Office.Module;
 using PingPong.Module;
 using Platform.Host;
 using Platform.Modules;
@@ -12,7 +11,6 @@ builder.AddPlatformApi();
 builder.AddPlatformMcp();
 
 builder.AddModule<PingPongModule, WebApplicationBuilder>();
-builder.AddModule<OfficeModule, WebApplicationBuilder>();
 
 var app = builder.Build();
 ModuleHostExtensions.CheckSelection(app.Configuration, app.Services.GetServices<KnownModule>().Select(m => m.Name));
@@ -20,7 +18,7 @@ ModuleHostExtensions.CheckSelection(app.Configuration, app.Services.GetServices<
 app.UseExceptionHandler();
 app.UseSecurityHeaders();
 app.UseStaticFiles();
-// Routing after static files: the web app's catch-all fallback would otherwise match /assets/... first and 404 them.
+// Routing after static files: the web app's "{**path}" fallback would otherwise match every file first, and files would never be served.
 app.UseRouting();
 app.UseMcpOriginGuard();
 app.UseAuthentication();
@@ -30,7 +28,6 @@ app.MapDefaultEndpoints();
 
 var api = app.MapPlatformApi();
 api.MapModule<PingPongModule>();
-api.MapModule<OfficeModule>();
 
 app.MapPlatformMcp();
 app.MapWebApp();
