@@ -79,6 +79,26 @@ MCP (read only, all four hints set): `directory_ous`, `directory_users`, `direct
 `directory_effective`, `directory_desk` (with the A2UI surface `a2ui://directory/desk`) and
 `directory_audit` (only shown to `directory.admin`).
 
+## Web pages
+
+`modules/Directory/web` is the module's part of the switchboard (`@plat/directory-web`, found by the shell's
+manifest glob). Every page has the wiring strip with its `plat directory ...` commands, HTTP calls and tables.
+
+| page | what |
+|---|---|
+| `/directory?ou=corp/sales` | the OU tree; the selected OU's users, computers, groups and linked policies (and those applying from above); add or remove (confirmed) an OU |
+| `/directory/users/{account}` | DN, state, direct groups and those reached through nesting, roles, effective user policy with sources; enable, disable (confirmed), unlock, set a password |
+| `/directory/groups`, `/directory/groups/{name}` | groups; members with nested groups unfolded, add or remove members, grant or revoke roles |
+| `/directory/computers`, `/directory/computers/{name}` | joined PCs, the join form (the machine secret is shown once, with a copy button), last logon, effective computer policy |
+| `/directory/policies` | policies with their settings and links; set, link and unlink |
+| `/directory/desk?computer=PC-042&user=carol` | the funnel installed, then the PC's apps, then the user's, with each app's policy and OU, why each app shows or not, and the A2UI view of `a2ui://directory/desk` |
+| `/directory/audit` | the audit log (admins) |
+
+The lamp counts **locked accounts**: users whose `lockedUntil` is still ahead (disabled ones included), label
+"2 accounts locked". API errors land beside their field: a too-short password, a nesting cycle.
+`scripts/screenshots-directory.sh` seeds a throwaway Postgres and host with `plat` and writes
+`docs/screenshots/directory-*.png`.
+
 ## Read-only LDAP
 
 Off unless `Directory:Ldap:Enabled=true` (port `Directory:Ldap:Port`, default 10389). It listens on
@@ -108,6 +128,7 @@ built on System.Formats.Asn1), not with `ldapsearch`.
 - `Directory.Mcp`: the read tools and the desk surface.
 - `Directory.Module`: HTTP endpoints, the identity provider, agent tokens and the LDAP listener.
 - `cli`: the `plat directory` commands and the HTTP client.
+- `web`: the switchboard pages (see "Web pages").
 - `db/migrations`: the schema.
 
 See `TOUR.md` for a recorded run against Postgres in Production.
