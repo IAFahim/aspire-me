@@ -20,6 +20,7 @@ ModuleHostExtensions.CheckSelection(app.Configuration, app.Services.GetServices<
 app.UseExceptionHandler();
 app.UseSecurityHeaders();
 app.UseStaticFiles();
+app.UseRouting();
 app.UseMcpOriginGuard();
 app.UseAuthentication();
 app.UseAuthorization();

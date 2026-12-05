@@ -1,4 +1,6 @@
 using System.Net;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Platform.Tests;
 
@@ -37,6 +39,16 @@ public sealed class WebAppTests(TestHost host) : IClassFixture<TestHost>
     {
         var response = await host.CreateClient().GetAsync("/assets/missing.js", Ct);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_built_static_file_is_served_ahead_of_the_page_fallback()
+    {
+        var webRoot = host.Services.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider;
+        Assert.SkipWhen(!webRoot.GetFileInfo("favicon.svg").Exists, "The web app is not built: run npm run build first");
+        var response = await host.CreateClient().GetAsync("/favicon.svg", Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("image/svg+xml", response.Content.Headers.ContentType?.MediaType);
     }
 
     [Fact]
