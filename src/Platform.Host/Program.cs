@@ -20,6 +20,8 @@ ModuleHostExtensions.CheckSelection(app.Configuration, app.Services.GetServices<
 app.UseExceptionHandler();
 app.UseSecurityHeaders();
 app.UseStaticFiles();
+// Routing after static files: the web app's catch-all fallback would otherwise match /assets/... first and 404 them.
+app.UseRouting();
 app.UseMcpOriginGuard();
 app.UseAuthentication();
 app.UseAuthorization();
