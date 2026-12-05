@@ -51,54 +51,56 @@ export function WiringStrip({ wiring, onClose }: { wiring: Wiring | undefined; o
         <h2 id="wiring-title" className="text-sm font-semibold">
           Wiring behind this page
         </h2>
-        <button type="button" className="btn-quiet text-sm" onClick={onClose}>
+        <button type="button" className="btn btn-quiet text-sm" onClick={onClose}>
           Close wiring
         </button>
       </div>
       {wiring === undefined ? (
         <p className="text-sm text-muted">This page makes no calls of its own.</p>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-          <table className="w-full text-left text-sm">
-            <caption className="sr-only">Commands and HTTP calls</caption>
-            <thead className="text-muted">
-              <tr>
-                <th scope="col" className="py-1 pr-4 font-medium">
-                  What
-                </th>
-                <th scope="col" className="py-1 pr-4 font-medium">
-                  plat
-                </th>
-                <th scope="col" className="py-1 font-medium">
-                  HTTP
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {wiring.calls.map((call) => (
-                <tr key={call.label} className="border-t border-edge/40 align-top">
-                  <th scope="row" className="py-2 pr-4 font-normal">
-                    {call.label}
+        <div className="space-y-5">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <caption className="sr-only">Commands and HTTP calls</caption>
+              <thead className="text-muted">
+                <tr>
+                  <th scope="col" className="py-1 pr-4 font-medium">
+                    What
                   </th>
-                  <td className="py-2 pr-4">
-                    <code className="font-mono text-xs break-all">{call.plat}</code>
-                  </td>
-                  <td className="py-2">
-                    <code className="font-mono text-xs break-all">{httpLine(call.http)}</code>
-                    {call.http.body !== undefined && (
-                      <code className="mt-1 block font-mono text-xs text-muted">{JSON.stringify(call.http.body)}</code>
-                    )}
-                  </td>
+                  <th scope="col" className="py-1 pr-4 font-medium">
+                    plat
+                  </th>
+                  <th scope="col" className="py-1 font-medium">
+                    HTTP
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {wiring.calls.map((call) => (
+                  <tr key={call.label} className="border-t border-edge/40 align-top">
+                    <th scope="row" className="py-2 pr-4 font-normal whitespace-nowrap">
+                      {call.label}
+                    </th>
+                    <td className="py-2 pr-4">
+                      <code className="font-mono text-xs whitespace-nowrap">{call.plat}</code>
+                    </td>
+                    <td className="py-2">
+                      <code className="font-mono text-xs whitespace-nowrap">{httpLine(call.http)}</code>
+                      {call.http.body !== undefined && (
+                        <code className="mt-1 block font-mono text-xs text-muted">{JSON.stringify(call.http.body)}</code>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div>
             <h3 className="mb-1 text-sm font-medium text-muted">Tables</h3>
             {wiring.tables.length === 0 ? (
               <p className="text-sm text-muted">No tables: this view is held in the host's memory.</p>
             ) : (
-              <ul className="space-y-2 text-sm">
+              <ul className="grid gap-3 text-sm md:grid-cols-2">
                 {wiring.tables.map((t) => (
                   <li key={`${t.database}.${t.table}`}>
                     <code className="font-mono text-xs">

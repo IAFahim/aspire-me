@@ -8,7 +8,7 @@ export function Field({
   hint,
   mono = false,
   ...input
-}: { label: string; error?: string | undefined; hint?: string; mono?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
+}: { label: string; error?: string | undefined; hint?: ReactNode; mono?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
   const described = [hint !== undefined ? `${id}-hint` : "", error !== undefined ? `${id}-error` : ""].filter(Boolean).join(" ");
   return (
@@ -24,7 +24,7 @@ export function Field({
         {...input}
       />
       {hint !== undefined && (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-muted">
+        <p id={`${id}-hint`} className="mt-1 text-sm text-muted">
           {hint}
         </p>
       )}

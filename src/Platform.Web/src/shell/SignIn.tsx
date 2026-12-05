@@ -68,7 +68,12 @@ export function SignIn({ onSignedIn, reason }: { onSignedIn: () => void; reason:
           mono
           value={key}
           onChange={(e) => setKey(e.target.value)}
-          hint="The key the host was started with (Platform__ApiKey). Under Aspire it is the parameter platform-api-key."
+          hint={
+            <>
+              The key the host was started with, <code className="font-mono">Platform__ApiKey</code>. Under Aspire it is the parameter{" "}
+              <code className="font-mono">platform-api-key</code>.
+            </>
+          }
           required
         />
         <button className={withAccount ? "btn btn-quiet" : "btn"} disabled={busy !== undefined}>
@@ -76,7 +81,7 @@ export function SignIn({ onSignedIn, reason }: { onSignedIn: () => void; reason:
         </button>
       </form>
       {!withAccount && (
-        <p className="mt-6 text-sm text-muted">Account sign-in appears here once this host runs the directory and has been opened once.</p>
+        <p className="mt-6 text-sm text-muted">Account sign-in appears here after one sign-in from this browser to a host that runs the directory.</p>
       )}
     </main>
   );
