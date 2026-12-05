@@ -27,6 +27,32 @@ dotnet test --solution PingPong.slnx
 
 The CLI reads `PINGPONG_API_URL` (default `http://localhost:5103`) and `PINGPONG_ADMIN_KEY` for `ops` commands.
 
+## Web app
+
+The switchboard and the module pages live in `src/Platform.Web` (Vite, React 19, TypeScript, Tailwind v4). Each module's
+pages live in `modules/<X>/web` and are compiled in. The repo root is one npm workspace with one lockfile.
+
+```bash
+npm ci                      # once, at the repo root
+
+# Development: the Vite dev server proxies /api to the host
+dotnet run --project src/Platform.AppHost              # Aspire starts Postgres, the host and the "web" resource
+PLAT_URL=http://localhost:5100 npm run dev             # or only Vite, against a host you started yourself
+
+# Production: build into the host's wwwroot, then run the host; it serves the app at /
+npm run build
+dotnet run --project src/Platform.Host
+
+npm test                    # vitest
+npx tsc --noEmit            # type check
+scripts/screenshots.sh      # build, start a host, seed with plat, capture docs/screenshots in a Playwright container
+```
+
+Sign in with the operator key (`Platform__ApiKey`). The dev proxy reads the host's address from Aspire
+(`services__host__http__0`), or from `PLAT_URL`, and rewrites `Origin` so that cookie sign-in works through it.
+`src/Platform.Host/wwwroot` is build output and is not committed. The font is Schibsted Grotesk under the SIL Open Font
+License (`src/Platform.Web/src/fonts/OFL.txt`).
+
 ## Layout
 
 | Path | What |
