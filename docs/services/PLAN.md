@@ -12,6 +12,10 @@ holds". Then: build on the reviewed architecture, "the most elegant way".
 This is the plan after five critics attacked the first draft ([ruling](../council/services/RULING.md), draft in git
 history). It follows [ARCHITECTURE.md](../ARCHITECTURE.md); every departure is in section 9.
 
+**Read [ADDITIONS.md](ADDITIONS.md) next.** Two more councils ([ruling](../council/services/RULING-2.md)) changed the
+module shape (a framework-free `<X>.Core` behind four doors), identity, IDs and realtime. Where they differ,
+ADDITIONS.md wins.
+
 ---
 
 ## 1. Branches
