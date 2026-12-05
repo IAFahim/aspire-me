@@ -223,4 +223,27 @@ public sealed class CoreProperties
         Assert.Equal(Fault.Forbidden, Rules.Admin(new Caller("bob", [], false))!.Fault);
         Assert.Null(Rules.Admin(new Caller("bob", [Names.Admin], false)));
     }
+
+    static readonly Gen<string> Short = Gen.Char["abA"].Array[0, 3].Select(c => new string(c));
+
+    [Fact]
+    public void Ldap_substring_matching_agrees_with_a_regular_expression() =>
+        Gen.Select(Gen.Char["abA"].Array[0, 8].Select(c => new string(c)), Short.Null(), Short.Array[0, 2], Short.Null()).Sample((value, initial, middle, final) =>
+        {
+            var pattern = "^" + System.Text.RegularExpressions.Regex.Escape(initial ?? "") + string.Concat(middle.Select(m => ".*" + System.Text.RegularExpressions.Regex.Escape(m))) + ".*" + System.Text.RegularExpressions.Regex.Escape(final ?? "") + "$";
+            var expected = System.Text.RegularExpressions.Regex.IsMatch(value, pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
+            Assert.Equal(expected, new SubstringFilter("cn", initial, [.. middle], final).Fits(value));
+        });
+
+    [Fact]
+    public void Ldap_scopes_partition_a_subtree_into_the_base_its_children_and_deeper() =>
+        Paths1.Sample(path =>
+        {
+            var entries = Paths.Chain("corp/sales/eu/x").Select(p => new Entry(Dn.OfOu(p), [new Attr("objectClass", ["top"])])).ToImmutableArray();
+            var baseDn = Dn.OfOu(path);
+            var sub = entries.Where(e => LdapQuery.InScope(e.Dn, baseDn, Scope.Sub)).ToList();
+            Assert.All(entries.Where(e => LdapQuery.InScope(e.Dn, baseDn, Scope.Base)), e => Assert.Contains(e, sub));
+            Assert.All(entries.Where(e => LdapQuery.InScope(e.Dn, baseDn, Scope.One)), e => Assert.Contains(e, sub));
+            Assert.All(sub, e => Assert.True(e.Dn == baseDn || e.Dn.EndsWith("," + baseDn, StringComparison.Ordinal)));
+        });
 }

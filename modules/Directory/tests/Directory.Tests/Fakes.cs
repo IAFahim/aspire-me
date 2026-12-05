@@ -81,6 +81,7 @@ public sealed class OneHost : ICollectionFixture<DirectoryHost>
 public sealed class DirectoryHost : WebApplicationFactory<Program>
 {
     public const string Key = "directory-test-operator-key";
+    public const int LdapPort = 38914;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -90,6 +91,8 @@ public sealed class DirectoryHost : WebApplicationFactory<Program>
         builder.UseSetting("Platform:Modules", "directory,pingpong");
         builder.UseSetting("ConnectionStrings:platform-server", Env.Server);
         builder.UseSetting(Logins.SecretKey, Env.Secret);
+        builder.UseSetting("Directory:Ldap:Enabled", "true");
+        builder.UseSetting("Directory:Ldap:Port", LdapPort.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("Platform:Orleans:SiloPort", "21114");
         builder.UseSetting("Platform:Orleans:GatewayPort", "40003");
         builder.UseSetting("Platform:Orleans:ClusterId", "directory-tests-" + Guid.NewGuid().ToString("N")[..8]);

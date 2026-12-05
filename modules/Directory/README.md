@@ -79,13 +79,34 @@ MCP (read only, all four hints set): `directory_ous`, `directory_users`, `direct
 `directory_effective`, `directory_desk` (with the A2UI surface `a2ui://directory/desk`) and
 `directory_audit` (only shown to `directory.admin`).
 
+## Read-only LDAP
+
+Off unless `Directory:Ldap:Enabled=true` (port `Directory:Ldap:Port`, default 10389). It listens on
+loopback only, so it is for tools on the same machine. What it does:
+
+- LDAPv3 simple bind with an account name, `account@plat.local` or the user's DN, checked like any
+  sign-in (lockout and audit included). Anonymous binds and empty passwords are refused (49), and
+  nothing can be searched before a bind.
+- Search with base, one-level and subtree scope; filters `&`, `|`, `!`, equality, presence and
+  substrings (case-insensitive); the fixed attribute set that `plat directory export` prints;
+  attribute lists, `1.1` and typesOnly; a minimal root DSE at base `""`.
+- Limits: 16 KB per message (bigger ones end the connection), filters 8 levels deep (11
+  adminLimitExceeded), 16 connections at once, 500 entries (4 sizeLimitExceeded), 5 seconds per
+  search (3 timeLimitExceeded).
+- Every write, compare or extended operation (StartTLS included) gets 53 unwillingToPerform.
+  There is no TLS: keep it on loopback.
+
+It was checked with the test suite's own LDAP client (`tests/Directory.Tests/LdapTests.cs`,
+built on System.Formats.Asn1), not with `ldapsearch`.
+
 ## Layout
 
-- `Directory.Core`: records, rules, membership, policy merge, lockout, desk, LDIF. Pure: no clock,
+- `Directory.Core`: records, rules, membership, policy merge, lockout, desk, LDIF, LDAP filters and
+  scopes. Pure: no clock,
   no randomness, no I/O; time, ids and salts come in as parameters.
 - `Directory.Postgres`: the store, PBKDF2 and secrets.
 - `Directory.Mcp`: the read tools and the desk surface.
-- `Directory.Module`: HTTP endpoints, the identity provider and agent tokens for the host.
+- `Directory.Module`: HTTP endpoints, the identity provider, agent tokens and the LDAP listener.
 - `cli`: the `plat directory` commands and the HTTP client.
 - `db/migrations`: the schema.
 

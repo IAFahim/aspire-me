@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Directory.Core;
 using Directory.Mcp;
+using Directory.Module.Ldap;
 using Directory.Postgres;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -42,6 +43,10 @@ public sealed class DirectoryModule : IModule
         services.AddSingleton<IAgentTokens, DirectoryTokens>();
         services.AddMcpServer().WithTools<DirectoryTools>().WithResources<DirectorySurfaces>();
         services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, DirectoryJson.Default));
+        if (LdapServer.Enabled(builder.Configuration))
+        {
+            services.AddHostedService<LdapServer>();
+        }
     }
 
     public static void MapEndpoints(IEndpointRouteBuilder endpoints)

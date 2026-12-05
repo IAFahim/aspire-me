@@ -7,9 +7,9 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 | Project | Members | Mean | Max | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Directory.Cli | 76 | 1.33 | 6 | 57 | 16 | 2 | 0 | 0 | 1 |
-| Directory.Core | 231 | 1.64 | 4 | 128 | 67 | 28 | 8 | 0 | 0 |
+| Directory.Core | 262 | 1.66 | 4 | 145 | 71 | 35 | 11 | 0 | 0 |
 | Directory.Mcp | 11 | 1.00 | 1 | 11 | 0 | 0 | 0 | 0 | 0 |
-| Directory.Module | 19 | 1.37 | 3 | 13 | 5 | 1 | 0 | 0 | 0 |
+| Directory.Module | 55 | 2.02 | 6 | 21 | 23 | 5 | 3 | 1 | 2 |
 | Directory.Postgres | 74 | 1.38 | 3 | 50 | 20 | 4 | 0 | 0 | 0 |
 | PingPong.Cli | 22 | 1.09 | 2 | 20 | 2 | 0 | 0 | 0 | 0 |
 | PingPong.Core | 37 | 1.49 | 3 | 22 | 12 | 3 | 0 | 0 | 0 |
@@ -28,13 +28,16 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 | Platform.ServiceDefaults | 4 | 1.50 | 3 | 3 | 0 | 1 | 0 | 0 | 0 |
 | Platform.Sql | 6 | 1.50 | 3 | 4 | 1 | 1 | 0 | 0 | 0 |
 
-| All | 795 | 1.58 | 6 |
+| All | 862 | 1.63 | 6 |
 
 Highest members:
 
+- 6 `LdapServer.Answer` modules/Directory/Directory.Module/Ldap/LdapServer.cs:94
+- 6 `LdapServer.Bind` modules/Directory/Directory.Module/Ldap/LdapServer.cs:107
 - 6 `Show.Parts` modules/Directory/cli/Show.cs:57
 - 6 `LeastPrivilegeCheck.StartAsync` src/Platform.Data/ModuleDatabase.cs:102
 - 6 `PlatformApi.Verify` src/Platform.Host/PlatformApi.cs:85
+- 5 `LdapServer.Closed` modules/Directory/Directory.Module/Ldap/LdapServer.cs:77
 - 5 `PlatHttp.FaultOf` src/Platform.Cli/PlatHttp.cs:78
 - 5 `Problems.Code` src/Platform.Cli/PlatHttp.cs:122
 - 5 `DatabaseLogin.Describe` src/Platform.Data/ModuleDatabase.cs:84
@@ -44,6 +47,3 @@ Highest members:
 - 5 `Program.Main` src/Platform.Migrate/Program.cs:7
 - 5 `PlatformSilo.CreateMode` src/Platform.Orleans/PlatformSilo.cs:74
 - 4 `DirectoryOps.Logon` modules/Directory/Directory.Core/DirectoryOps.cs:268
-- 4 `DirectoryOps.Check` modules/Directory/Directory.Core/DirectoryOps.cs:293
-- 4 `Ldif.SafeChar` modules/Directory/Directory.Core/Entries.cs:70
-- 4 `Ldif.SafeEnds` modules/Directory/Directory.Core/Entries.cs:72
