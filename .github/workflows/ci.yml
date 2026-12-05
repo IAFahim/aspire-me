@@ -24,7 +24,8 @@ jobs:
       - run: dotnet test --solution PingPong.slnx -c Release --no-build
 
   postgres-smoke:
-    # Migrate step + host in Production + CLI against a real Postgres; restart keeps the data.
+    # Migrate step (admin login) + host in Production (app login) + CLI against a real Postgres; restart keeps the
+    # data. Also runs the Postgres tests: app login cannot change schema or roles, one row per grain under a race.
     runs-on: ubuntu-latest
     services:
       postgres:

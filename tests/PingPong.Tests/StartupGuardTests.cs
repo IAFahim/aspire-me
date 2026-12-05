@@ -28,6 +28,31 @@ public sealed class StartupGuardTests
         StartupGuard.EnsureSafe(Env("Production"), Config((StartupGuard.OverrideKey, "true")), DevOnly);
 
     [Fact]
+    public void Superuser_login_refuses_to_start()
+    {
+        var login = new DatabaseLogin("postgres", IsSuperuser: true, CanCreateRoles: true, CanCreateDatabases: true, OwnsDatabase: false);
+        var ex = Assert.Throws<InvalidOperationException>(() => StartupGuard.EnsureLeastPrivilege(Env("Production"), login));
+        Assert.Contains("'postgres', which is a superuser", ex.Message);
+    }
+
+    [Fact]
+    public void Database_owner_login_refuses_to_start() =>
+        Assert.Throws<InvalidOperationException>(() => StartupGuard.EnsureLeastPrivilege(Env("Production"),
+            new DatabaseLogin("pingpong_owner", false, false, false, OwnsDatabase: true)));
+
+    [Fact]
+    public void App_login_starts() =>
+        StartupGuard.EnsureLeastPrivilege(Env("Production"), new DatabaseLogin("pingpong_app", false, false, false, false));
+
+    [Fact]
+    public void Login_check_is_skipped_in_development_and_on_override()
+    {
+        Assert.True(StartupGuard.ChecksDatabaseLogin(Env("Production"), Config()));
+        Assert.False(StartupGuard.ChecksDatabaseLogin(Env("Development"), Config()));
+        Assert.False(StartupGuard.ChecksDatabaseLogin(Env("Production"), Config((StartupGuard.PrivilegedLoginOverrideKey, "true"))));
+    }
+
+    [Fact]
     public void Gss_is_disabled_unless_asked_for()
     {
         Assert.Contains("GSS Encryption Mode=Disable", SiloSetup.WithoutGssByDefault("Host=db;Database=x"), StringComparison.OrdinalIgnoreCase);

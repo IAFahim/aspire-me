@@ -21,6 +21,11 @@ fi
 echo "restore: restoring $dump"
 "${compose[@]}" exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" pg_restore -U postgres -d pingpong --clean --if-exists --single-transaction' < "$dump"
 
+# Re-run the migrate step: it re-applies role ownership and the app login's grants (a dump taken before the
+# app login existed has neither) and brings an older dump up to the current schema.
+echo "restore: re-running migrate"
+"${compose[@]}" run --rm --no-deps migrate
+
 echo "restore: starting host"
 "${compose[@]}" start host
 echo "restore: done"
