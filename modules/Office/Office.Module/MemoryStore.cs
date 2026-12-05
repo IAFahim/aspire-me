@@ -3,7 +3,7 @@ using Office.Core;
 
 namespace Office.Module;
 
-public sealed class MemoryStore : IOfficeStore
+internal sealed class MemoryStore : IOfficeStore
 {
     readonly Lock gate = new();
     ImmutableList<Person> people = [];
