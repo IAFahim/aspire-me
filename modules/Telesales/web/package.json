@@ -1,0 +1,8 @@
+{
+  "name": "@plat/telesales-web",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./manifest": "./src/manifest.tsx"
+  }
+}
