@@ -1,7 +1,6 @@
 using PingPong.Module;
 using Platform.Host;
 using Platform.Modules;
-using Telesales.Module;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,7 +11,6 @@ builder.AddPlatformApi();
 builder.AddPlatformMcp();
 
 builder.AddModule<PingPongModule, WebApplicationBuilder>();
-builder.AddModule<TelesalesModule, WebApplicationBuilder>();
 
 var app = builder.Build();
 ModuleHostExtensions.CheckSelection(app.Configuration, app.Services.GetServices<KnownModule>().Select(m => m.Name));
@@ -20,6 +18,7 @@ ModuleHostExtensions.CheckSelection(app.Configuration, app.Services.GetServices<
 app.UseExceptionHandler();
 app.UseSecurityHeaders();
 app.UseStaticFiles();
+// Routing after static files: the web app's "{**path}" fallback would otherwise match every file first, and files would never be served.
 app.UseRouting();
 app.UseMcpOriginGuard();
 app.UseAuthentication();
@@ -29,7 +28,6 @@ app.MapDefaultEndpoints();
 
 var api = app.MapPlatformApi();
 api.MapModule<PingPongModule>();
-api.MapModule<TelesalesModule>();
 
 app.MapPlatformMcp();
 app.MapWebApp();

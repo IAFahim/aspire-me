@@ -42,13 +42,23 @@ public sealed class WebAppTests(TestHost host) : IClassFixture<TestHost>
     }
 
     [Fact]
-    public async Task A_built_static_file_is_served_ahead_of_the_page_fallback()
+    public async Task A_static_file_that_exists_is_served()
     {
-        var webRoot = host.Services.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider;
-        Assert.SkipWhen(!webRoot.GetFileInfo("favicon.svg").Exists, "The web app is not built: run npm run build first");
-        var response = await host.CreateClient().GetAsync("/favicon.svg", Ct);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("image/svg+xml", response.Content.Headers.ContentType?.MediaType);
+        var root = host.Services.GetRequiredService<IWebHostEnvironment>().WebRootPath;
+        Assert.SkipWhen(root is null || !System.IO.Directory.Exists(root), "No wwwroot: the web app is not built.");
+        var name = "test-" + Guid.NewGuid().ToString("N") + ".txt";
+        var file = Path.Combine(root!, name);
+        await File.WriteAllTextAsync(file, "served", Ct);
+        try
+        {
+            var response = await host.CreateClient().GetAsync("/" + name, Ct);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("served", await response.Content.ReadAsStringAsync(Ct));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 
     [Fact]
