@@ -29,7 +29,7 @@ public sealed class TransplantTests
     [Fact]
     public void Core_holds_no_mutable_static_state_and_its_records_are_immutable()
     {
-        var types = new[] { typeof(Platform.Core.Errors).Assembly, typeof(PingPong.Core.Game).Assembly }.SelectMany(a => a.GetTypes()).ToList();
+        var types = new[] { typeof(Platform.Core.Errors).Assembly, typeof(PingPong.Core.Game).Assembly, typeof(Office.Core.Staff).Assembly }.SelectMany(a => a.GetTypes()).ToList();
         var mutable = types.SelectMany(t => t.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
                 .Where(f => !f.IsInitOnly && !f.IsLiteral && !f.Name.StartsWith('<') && !t.Name.StartsWith('<'))
                 .Select(f => t.Name + "." + f.Name))

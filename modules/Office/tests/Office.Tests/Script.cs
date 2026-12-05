@@ -19,7 +19,7 @@ public sealed record Step(int Verb, int Who, int What, int Day, int Len, bool Ba
 
 public sealed record Outcome(bool Ok, string Value, Fault Worst, string Codes)
 {
-    public string Full => Ok ? "ok " + Value : "no " + Codes;
+    public string Full => Ok ? "ok " + Value : "no " + Worst + " " + Codes;
 
     public string Coarse => Ok ? "ok " + Value : "no " + Worst;
 
@@ -29,7 +29,7 @@ public sealed record Outcome(bool Ok, string Value, Fault Worst, string Codes)
 
     public static Outcome Of<T>(Result<T> result, Func<T, string> show) => result.Ok
         ? Yes(show(result.Value!))
-        : new(false, "", result.Errors.Max(e => e.Fault), string.Join(";", result.Errors.Select(e => e.Fault + ":" + e.Field + ":" + e.Code)));
+        : new(false, "", result.Errors.Max(e => e.Fault), string.Join(";", result.Errors.Select(e => e.Field + ":" + e.Code).Order(StringComparer.Ordinal)));
 }
 
 public sealed class Run(string prefix, DateOnly start)
