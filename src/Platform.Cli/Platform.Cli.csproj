@@ -23,5 +23,8 @@
     <ProjectReference Include="..\Platform.Sql\Platform.Sql.csproj" />
     <ProjectReference Include="..\..\modules\PingPong\PingPong.Core\PingPong.Core.csproj" />
     <ProjectReference Include="..\..\modules\PingPong\PingPong.Mcp\PingPong.Mcp.csproj" />
+    <ProjectReference Include="..\..\modules\Telesales\Telesales.Core\Telesales.Core.csproj" />
+    <ProjectReference Include="..\..\modules\Telesales\Telesales.Postgres\Telesales.Postgres.csproj" />
+    <ProjectReference Include="..\..\modules\Telesales\Telesales.Mcp\Telesales.Mcp.csproj" />
   </ItemGroup>
 </Project>

@@ -1,9 +1,11 @@
 using ConsoleAppFramework;
 using PingPong.Cli;
+using Telesales.Cli;
 using Platform.Cli;
 
 var services = CliServices.Create(CliSettings.FromEnvironment())
-    .Module<PingPongCli>();
+    .Module<PingPongCli>()
+    .Module<TelesalesCli>();
 
 ConsoleApp.ServiceProvider = services;
 ConsoleApp.LogError = message => Console.Error.WriteLine(message);

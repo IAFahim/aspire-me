@@ -20,6 +20,14 @@
     <Project Path="modules/PingPong/PingPong.Module/PingPong.Module.csproj" />
     <Project Path="modules/PingPong/tests/PingPong.Tests/PingPong.Tests.csproj" />
   </Folder>
+  <Folder Name="/modules/Telesales/">
+    <Project Path="modules/Telesales/Telesales.Core/Telesales.Core.csproj" />
+    <Project Path="modules/Telesales/Telesales.Postgres/Telesales.Postgres.csproj" />
+    <Project Path="modules/Telesales/Telesales.Mcp/Telesales.Mcp.csproj" />
+    <Project Path="modules/Telesales/Telesales.Module/Telesales.Module.csproj" />
+    <Project Path="modules/Telesales/tests/Telesales.Tests/Telesales.Tests.csproj" />
+    <Project Path="modules/Telesales/bench/Telesales.Bench/Telesales.Bench.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Platform.Quality/Platform.Quality.csproj" />
     <Project Path="tests/Platform.Tests/Platform.Tests.csproj" />
