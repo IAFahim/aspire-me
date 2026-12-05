@@ -38,7 +38,7 @@ public sealed class ArchitectureTests
     public void Migrate_carries_the_office_migrations()
     {
         var office = Platform.Migrate.MigrationSet.Load().Single(d => d.Database == "office");
-        Assert.Equal(["0001_people_leave_assets.sql"], office.Files.Select(f => f.Name));
+        Assert.Equal(["0001_people_leave_assets.sql", "0002_nothing_is_deleted.sql"], office.Files.Select(f => f.Name));
     }
 
     static bool IsBase(string name) => name is "netstandard" or "mscorlib" or "System" || name.StartsWith("System.", StringComparison.Ordinal);
