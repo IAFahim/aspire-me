@@ -20,15 +20,15 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 | Platform.Cli | 75 | 1.87 | 5 | 37 | 19 | 13 | 4 | 2 | 0 |
 | Platform.Core | 21 | 1.57 | 4 | 13 | 5 | 2 | 1 | 0 | 0 |
 | Platform.Data | 13 | 2.46 | 6 | 6 | 2 | 1 | 2 | 1 | 1 |
-| Platform.Host | 85 | 1.72 | 6 | 50 | 18 | 11 | 4 | 1 | 1 |
+| Platform.Host | 86 | 1.72 | 6 | 51 | 17 | 12 | 4 | 1 | 1 |
 | Platform.Mcp | 12 | 1.92 | 4 | 4 | 6 | 1 | 1 | 0 | 0 |
-| Platform.Migrate | 18 | 2.44 | 5 | 6 | 5 | 3 | 1 | 3 | 0 |
+| Platform.Migrate | 19 | 2.37 | 5 | 7 | 5 | 3 | 1 | 3 | 0 |
 | Platform.Modules | 28 | 1.64 | 4 | 15 | 9 | 3 | 1 | 0 | 0 |
 | Platform.Orleans | 7 | 3.14 | 5 | 0 | 3 | 1 | 2 | 1 | 0 |
 | Platform.ServiceDefaults | 4 | 1.50 | 3 | 3 | 0 | 1 | 0 | 0 | 0 |
 | Platform.Sql | 6 | 1.50 | 3 | 4 | 1 | 1 | 0 | 0 | 0 |
 
-| All | 862 | 1.63 | 6 |
+| All | 864 | 1.63 | 6 |
 
 Highest members:
 
@@ -36,14 +36,14 @@ Highest members:
 - 6 `LdapServer.Bind` modules/Directory/Directory.Module/Ldap/LdapServer.cs:107
 - 6 `Show.Parts` modules/Directory/cli/Show.cs:57
 - 6 `LeastPrivilegeCheck.StartAsync` src/Platform.Data/ModuleDatabase.cs:102
-- 6 `PlatformApi.Verify` src/Platform.Host/PlatformApi.cs:85
+- 6 `PlatformApi.Verify` src/Platform.Host/PlatformApi.cs:88
 - 5 `LdapServer.Closed` modules/Directory/Directory.Module/Ldap/LdapServer.cs:77
 - 5 `PlatHttp.FaultOf` src/Platform.Cli/PlatHttp.cs:78
 - 5 `Problems.Code` src/Platform.Cli/PlatHttp.cs:122
 - 5 `DatabaseLogin.Describe` src/Platform.Data/ModuleDatabase.cs:84
-- 5 `PlatformApi.AddPlatformApi` src/Platform.Host/PlatformApi.cs:23
+- 5 `PlatformApi.AddPlatformApi` src/Platform.Host/PlatformApi.cs:25
 - 5 `MigrationSet.IsDatabaseName` src/Platform.Migrate/MigrationSet.cs:24
-- 5 `Migrator.OpenWithRetryAsync` src/Platform.Migrate/Migrator.cs:238
+- 5 `Migrator.OpenWithRetryAsync` src/Platform.Migrate/Migrator.cs:265
 - 5 `Program.Main` src/Platform.Migrate/Program.cs:7
 - 5 `PlatformSilo.CreateMode` src/Platform.Orleans/PlatformSilo.cs:74
 - 4 `DirectoryOps.Logon` modules/Directory/Directory.Core/DirectoryOps.cs:268

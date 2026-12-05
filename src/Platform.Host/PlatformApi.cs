@@ -10,6 +10,8 @@ namespace Platform.Host;
 
 public sealed record SignInRequest(string? Key = null, string? Account = null, string? Password = null, bool Cookie = true);
 
+public sealed record SignInMethods(bool Key, bool Password);
+
 public sealed record SignedIn(string Account, bool Operator, string? Token);
 
 public sealed record TokenRequest(string Label, int Days = 30);
@@ -60,13 +62,14 @@ internal static class PlatformApi
     public static RouteGroupBuilder MapPlatformApi(this WebApplication app)
     {
         var api = app.MapGroup("/api");
+        api.MapGet("/sign-in", (IServiceProvider services) => new SignInMethods(true, services.GetService<IIdentityProvider>() is not null)).AllowAnonymous();
         api.MapPost("/session", SignIn).AllowAnonymous().RequireRateLimiting(SignInRateLimit);
         api.MapDelete("/session", SignOut);
         api.MapGet("/platform", (Visibility visibility, ClaimsPrincipal user, CancellationToken ct) => visibility.For(user, ct));
         api.MapGet("/events", Events);
         api.MapPost("/tokens", IssueToken);
         api.MapDelete("/tokens/{label}", RevokeToken);
-        app.MapFallback("/api/{**path}", () => TypedResults.Problem(title: "No such API route", statusCode: StatusCodes.Status404NotFound));
+        app.MapFallback("/api/{**path}", (HttpContext http) => TypedResults.Problem(title: "No such API route", statusCode: StatusCodes.Status404NotFound).ExecuteAsync(http));
         return api;
     }
 
@@ -89,9 +92,11 @@ internal static class PlatformApi
             return tokens.IsOperatorKey(request.Key) ? ("operator", true) : null;
         }
 
-        var ok = provider is not null && request is { Account: { } account, Password: { } password } && await provider.SignIn(account, password, ct);
-        return ok ? (request.Account!, false) : null;
+        var ok = provider is not null && request is { Account: { } account, Password: { } password } && await provider.SignIn(Canonical(account), password, ct);
+        return ok ? (Canonical(request.Account!), false) : null;
     }
+
+    public static string Canonical(string account) => account.Trim().ToLowerInvariant();
 
     static IResult Start((string Account, bool Operator) who, bool cookie, Tokens tokens, HttpContext http)
     {
@@ -167,6 +172,7 @@ internal sealed class SystemIds : Platform.Core.IIds
 
 [JsonSourceGenerationOptions(System.Text.Json.JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(SignInRequest))]
+[JsonSerializable(typeof(SignInMethods))]
 [JsonSerializable(typeof(SignedIn))]
 [JsonSerializable(typeof(TokenRequest))]
 [JsonSerializable(typeof(IssuedToken))]

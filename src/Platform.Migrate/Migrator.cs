@@ -20,6 +20,7 @@ public sealed class Migrator(string adminConnectionString, string secret, TextWr
                 await EnsureDatabaseAsync(server, database.Database, ct);
                 await using var connection = await OpenWithRetryAsync(For(database.Database), ct);
                 await TransferOwnershipAsync(connection, database.Database, ct);
+                await DefaultGrantsAsync(connection, database.Database, ct);
                 applied += await ApplyAsync(connection, database, ct);
                 await GrantAppAsync(connection, database.Database, ct);
             }
@@ -209,14 +210,40 @@ public sealed class Migrator(string adminConnectionString, string secret, TextWr
         }
     }
 
+    private static async Task DefaultGrantsAsync(NpgsqlConnection connection, string database, CancellationToken ct)
+    {
+        var owner = Logins.OwnerRole(database);
+        var app = Logins.AppRole(database);
+        await Execute(connection, $"""
+            ALTER DEFAULT PRIVILEGES FOR ROLE {owner} IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {app};
+            ALTER DEFAULT PRIVILEGES FOR ROLE {owner} IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO {app};
+            ALTER DEFAULT PRIVILEGES FOR ROLE {owner} IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO {app};
+            """, ct);
+    }
+
     private static async Task GrantAppAsync(NpgsqlConnection connection, string database, CancellationToken ct)
     {
         var app = Logins.AppRole(database);
         await Execute(connection, $$"""
             GRANT USAGE ON SCHEMA public TO {{app}};
-            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {{app}};
             GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {{app}};
             GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO {{app}};
+            DO $$
+            DECLARE
+                t regclass;
+            BEGIN
+                -- Tables made before default privileges existed get DML once; a table the app already has any grant on
+                -- keeps exactly what its migrations left, so a module's REVOKE stands across runs.
+                FOR t IN
+                    SELECT c.oid::regclass
+                    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                    WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+                      AND NOT EXISTS (SELECT FROM aclexplode(c.relacl) a WHERE a.grantee = '{{app}}'::regrole)
+                LOOP
+                    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON %s TO {{app}}', t);
+                END LOOP;
+            END
+            $$;
             REVOKE INSERT, UPDATE, DELETE ON schema_migrations FROM {{app}};
             DO $$
             BEGIN

@@ -1,0 +1,19 @@
+{
+  "name": "platform",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "src/Platform.Web",
+    "modules/*/web"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @plat/web",
+    "build": "npm run build --workspace @plat/web",
+    "test": "npm run test --workspace @plat/web",
+    "typecheck": "tsc --noEmit",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
