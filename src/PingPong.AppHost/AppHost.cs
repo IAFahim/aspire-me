@@ -27,16 +27,25 @@ var postgres = builder.AddPostgres("postgres")
             StartPeriod = "5s",
         };
     });
-var db = postgres.AddDatabase("pingpong-db", databaseName: "pingpong");
+// Two logins to one database. The admin one (Aspire's default "postgres" superuser) goes to the migrate step
+// only. The host gets pingpong_app, which the migrate step creates and which can read and write data but not
+// change the schema, other roles, or the SQL Orleans runs. A bug or an injected query in the host is then
+// limited to the data, and the admin password never reaches the long-running process.
+var adminDb = postgres.AddDatabase("pingpong-admin-db", databaseName: "pingpong");
+var appDbPassword = builder.AddParameter("pingpong-app-password",
+    new GenerateParameterDefault { MinLength = 32, Special = false }, secret: true, persist: true);
+var appDb = builder.AddConnectionString("pingpong-db", ReferenceExpression.Create(
+    $"Host={postgres.Resource.PrimaryEndpoint.Property(EndpointProperty.Host)};Port={postgres.Resource.PrimaryEndpoint.Property(EndpointProperty.Port)};Username=pingpong_app;Password={appDbPassword};Database=pingpong"));
 
-// One-shot: applies db/migrations/*.sql, then exits. The host waits for it to finish successfully.
+// One-shot: creates the roles, applies db/migrations/*.sql, grants the app login, then exits. The host waits for it.
 var migrate = builder.AddDotnetProject("migrate", "../PingPong.Migrate/PingPong.Migrate.csproj")
-    .WithReference(db)
-    .WaitFor(db)
+    .WithReference(adminDb)
+    .WithEnvironment("PINGPONG_APP_PASSWORD", appDbPassword)
+    .WaitFor(adminDb)
     .PublishAsDockerComposeService((_, service) => service.DependsOn["postgres"].Condition = "service_healthy");
 
 var host = builder.AddDotnetProject("host", "../PingPong.Host/PingPong.Host.csproj")
-    .WithReference(db)
+    .WithReference(appDb)
     .WaitForCompletion(migrate)
     .WithEnvironment("PingPong__AdminKey", adminKey)
     .WithHttpHealthCheck("/health")

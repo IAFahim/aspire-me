@@ -33,6 +33,10 @@ public static class SiloSetup
             : new HostingMode(HostingMode.AdoNetPostgres, HostingMode.AdoNetPostgres, clusterId);
 
         StartupGuard.EnsureSafe(builder.Environment, config, mode);
+        if (mode.Storage == HostingMode.AdoNetPostgres && StartupGuard.ChecksDatabaseLogin(builder.Environment, config))
+        {
+            StartupGuard.EnsureLeastPrivilege(builder.Environment, DatabaseLogin.Describe(connectionString!));
+        }
 
         builder.Services.AddSingleton(mode);
         builder.Services.AddSingleton(TimeProvider.System);
@@ -98,6 +102,27 @@ public static class SiloSetup
     }
 }
 
+/// <summary>What the Postgres login the host connects with is allowed to do, as far as the startup guard cares.</summary>
+public sealed record DatabaseLogin(string Name, bool IsSuperuser, bool CanCreateRoles, bool CanCreateDatabases, bool OwnsDatabase)
+{
+    public bool IsPrivileged => IsSuperuser || CanCreateRoles || CanCreateDatabases || OwnsDatabase;
+
+    public static DatabaseLogin Describe(string connectionString)
+    {
+        using var connection = new NpgsqlConnection(connectionString);
+        connection.Open();
+        using var cmd = new NpgsqlCommand("""
+            SELECT r.rolname, r.rolsuper, r.rolcreaterole, r.rolcreatedb,
+                   pg_has_role(current_user, d.datdba, 'USAGE')
+            FROM pg_roles r, pg_database d
+            WHERE r.rolname = current_user AND d.datname = current_database()
+            """, connection);
+        using var reader = cmd.ExecuteReader();
+        reader.Read();
+        return new DatabaseLogin(reader.GetString(0), reader.GetBoolean(1), reader.GetBoolean(2), reader.GetBoolean(3), reader.GetBoolean(4));
+    }
+}
+
 /// <summary>
 /// Refuses to start outside Development with development-only adapters. Otherwise every
 /// production silo would form its own one-node cluster with in-memory state: split brain.
@@ -117,5 +142,36 @@ public static class StartupGuard
             $"Refusing to start in '{environment.EnvironmentName}' with clustering={mode.Clustering} and storage={mode.Storage}. " +
             $"Set ConnectionStrings__{SiloSetup.ConnectionStringName} to the Postgres database, " +
             $"or set {OverrideKey.Replace(":", "__")}=true for a throwaway single-node run.");
+    }
+
+    public const string PrivilegedLoginOverrideKey = "PingPong:AllowPrivilegedDatabaseLogin";
+
+    /// <summary>The login check costs one query at startup, so it runs where it matters: outside Development.</summary>
+    public static bool ChecksDatabaseLogin(IHostEnvironment environment, IConfiguration config) =>
+        !environment.IsDevelopment() && !config.GetValue<bool>(PrivilegedLoginOverrideKey);
+
+    /// <summary>
+    /// Refuses to run the silo as a login that could change the schema or other roles. Only the migrate step uses
+    /// the admin login; the host connects as pingpong_app, which can read and write data and nothing else.
+    /// </summary>
+    public static void EnsureLeastPrivilege(IHostEnvironment environment, DatabaseLogin login)
+    {
+        if (!login.IsPrivileged)
+        {
+            return;
+        }
+
+        var powers = new[]
+        {
+            login.IsSuperuser ? "is a superuser" : null,
+            login.CanCreateRoles ? "can create roles" : null,
+            login.CanCreateDatabases ? "can create databases" : null,
+            login.OwnsDatabase ? "owns the database" : null,
+        }.Where(p => p is not null);
+
+        throw new InvalidOperationException(
+            $"Refusing to start in '{environment.EnvironmentName}' as Postgres role '{login.Name}', which {string.Join(" and ", powers)}. " +
+            $"Set ConnectionStrings__{SiloSetup.ConnectionStringName} to the pingpong_app login the migrate step creates, " +
+            $"or set {PrivilegedLoginOverrideKey.Replace(":", "__")}=true to accept the risk for this run.");
     }
 }

@@ -23,6 +23,7 @@ HOST_IMAGE=pingpong-host:smoke
 HOST_PORT=8080
 MIGRATE_IMAGE=pingpong-migrate:smoke
 POSTGRES_PASSWORD=smoke-$RANDOM-$RANDOM
+PINGPONG_APP_PASSWORD=smoke-app-$RANDOM-$RANDOM
 ENV
 
 export PINGPONG_API_URL=http://localhost:8080 PINGPONG_ADMIN_KEY="$admin_key"
@@ -36,6 +37,10 @@ wait_healthy() {
 wait_healthy
 "${compose[@]}" ps -a
 info="$(cli ops info)"; echo "$info"; grep -q "Production" <<<"$info"
+# The host runs as the app login and never receives the admin password.
+host_env="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$("${compose[@]}" ps -q host)")"
+grep -q "Username=pingpong_app" <<<"$host_env" || { echo "host is not using pingpong_app"; exit 1; }
+if grep -qE "POSTGRES_PASSWORD|Username=postgres" <<<"$host_env"; then echo "host can see the admin login"; exit 1; fi
 cli players ping compose -m "from compose"
 cli players rally compose -n 9
 
