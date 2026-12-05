@@ -85,8 +85,8 @@ public sealed class TelesalesOps(ITelesalesStore store, IClock clock, IIds ids, 
         }
 
         var now = clock.Now;
-        await Audit(caller, who, "next", campaign?.ToString(), now, ct);
         var lead = await store.Next(who, campaign, now, Queue.LeaseUntil(now), ct);
+        await Audit(caller, who, "next", lead?.Id.ToString(), now, ct);
         return Announced<Lead>(lead is null ? Errors.NotFound("lead", "No lead is waiting.") : lead, "leads", l => l.Id);
     }
 
@@ -100,8 +100,8 @@ public sealed class TelesalesOps(ITelesalesStore store, IClock clock, IIds ids, 
         }
 
         var now = clock.Now;
-        await Audit(caller, who, "card", null, now, ct);
         var lead = await store.Held(who, now, ct);
+        await Audit(caller, who, "card", lead?.Id.ToString(), now, ct);
         return lead is null
             ? Cards.Empty(who)
             : Cards.Of(who, lead, await store.Campaign(lead.Campaign, ct), await store.History(lead.Id, Sales.HistoryLength, ct));

@@ -24,7 +24,7 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 | Platform.Sql | 6 | 1.50 | 3 | 4 | 1 | 1 | 0 | 0 | 0 |
 | Telesales.Bench | 7 | 1.14 | 2 | 6 | 1 | 0 | 0 | 0 | 0 |
 | Telesales.Cli | 41 | 1.41 | 4 | 29 | 9 | 1 | 2 | 0 | 0 |
-| Telesales.Core | 122 | 1.64 | 4 | 67 | 38 | 11 | 6 | 0 | 0 |
+| Telesales.Core | 122 | 1.65 | 4 | 67 | 38 | 10 | 7 | 0 | 0 |
 | Telesales.Mcp | 13 | 1.00 | 1 | 13 | 0 | 0 | 0 | 0 | 0 |
 | Telesales.Module | 8 | 1.38 | 2 | 5 | 3 | 0 | 0 | 0 | 0 |
 | Telesales.Postgres | 33 | 1.30 | 2 | 23 | 10 | 0 | 0 | 0 | 0 |
