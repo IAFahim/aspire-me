@@ -6,8 +6,10 @@ using Platform.Core;
 
 namespace Office.Core;
 
-public sealed class OfficeOps(IOfficeStore store, IClock clock, IIds ids, IChanges changes) : IOffice
+public sealed class OfficeOps(IOfficeStore store, IClock clock, IIds ids, IChanges changes, IPeopleSource? others = null) : IOffice
 {
+    readonly IPeopleSource others = others ?? NoOtherPeople.Instance;
+
     public async Task<Result<Person>> AddPerson(Caller caller, NewPerson person, CancellationToken ct)
     {
         var errors = Rules.AddPerson(caller, person);
@@ -35,13 +37,13 @@ public sealed class OfficeOps(IOfficeStore store, IClock clock, IIds ids, IChang
     public async Task<Result<Person>> Person(Caller caller, string account, CancellationToken ct)
     {
         var errors = Rules.One(Rules.Account(account));
-        return errors.IsEmpty ? PersonFile.Found(await store.FindPerson(account, ct), account) : errors;
+        return errors.IsEmpty ? PersonFile.Found(await store.FindPerson(account, ct) ?? await others.FindPerson(account, ct), account) : errors;
     }
 
     public async Task<Result<People>> People(Caller caller, string? team, CancellationToken ct)
     {
         var errors = Rules.One(Rules.TeamFilter(team));
-        return errors.IsEmpty ? new People(await store.People(Text.Trimmed(team), ct)) : errors;
+        return errors.IsEmpty ? new People(Roster.Merge(await store.People(Text.Trimmed(team), ct), await others.People(Text.Trimmed(team), ct))) : errors;
     }
 
     public async Task<Result<Leave>> RequestLeave(Caller caller, NewLeave leave, CancellationToken ct)
@@ -52,7 +54,7 @@ public sealed class OfficeOps(IOfficeStore store, IClock clock, IIds ids, IChang
             return errors;
         }
 
-        return await store.FindPerson(leave.Account, ct) is null ? PersonFile.Missing(leave.Account) : await AddLeave(LeaveBook.Create(ids.Next(), leave, clock.Now), ct);
+        return await Known(leave.Account, ct) is null ? PersonFile.Missing(leave.Account) : await AddLeave(LeaveBook.Create(ids.Next(), leave, clock.Now), ct);
     }
 
     public Task<Result<Leave>> Approve(Caller caller, Guid id, CancellationToken ct) => Decide(caller, id, true, ct);
@@ -102,7 +104,7 @@ public sealed class OfficeOps(IOfficeStore store, IClock clock, IIds ids, IChang
         }
 
         var asset = await store.FindAsset(tag, ct);
-        var refused = AssetBook.CanAssign(asset, await store.FindPerson(account, ct), tag, account);
+        var refused = AssetBook.CanAssign(asset, await Known(account, ct), tag, account);
         return refused.IsEmpty ? await Hand(asset!, AssetBook.Assignment(ids.Next(), asset!, account, clock.Now), ct) : refused;
     }
 
@@ -123,6 +125,21 @@ public sealed class OfficeOps(IOfficeStore store, IClock clock, IIds ids, IChang
     {
         var found = await Asset(caller, tag, ct);
         return found.Ok ? new AssetHistory(tag, await store.History(found.Value!, ct)) : found.Errors;
+    }
+
+    async Task<Person?> Known(string account, CancellationToken ct) =>
+        await store.FindPerson(account, ct) ?? await Enrol(await others.FindPerson(account, ct), ct);
+
+    async Task<Person?> Enrol(Person? person, CancellationToken ct)
+    {
+        if (person is null)
+        {
+            return null;
+        }
+
+        await store.AddPerson(person, ct);
+        changes.Changed(Staff.Module, Topics.People, person.Account);
+        return await store.FindPerson(person.Account, ct);
     }
 
     async Task<Result<Person>> SavePerson(Person person, CancellationToken ct)
