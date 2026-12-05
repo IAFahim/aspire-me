@@ -12,18 +12,24 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 | PingPong.Mcp | 6 | 1.00 | 1 | 6 | 0 | 0 | 0 | 0 | 0 |
 | PingPong.Module | 4 | 1.25 | 2 | 3 | 1 | 0 | 0 | 0 | 0 |
 | Platform.AppHost | 15 | 1.27 | 3 | 12 | 2 | 1 | 0 | 0 | 0 |
-| Platform.Cli | 73 | 1.88 | 5 | 35 | 20 | 12 | 4 | 2 | 0 |
+| Platform.Cli | 74 | 1.86 | 5 | 36 | 20 | 12 | 4 | 2 | 0 |
 | Platform.Core | 21 | 1.57 | 4 | 13 | 5 | 2 | 1 | 0 | 0 |
 | Platform.Data | 13 | 2.46 | 6 | 6 | 2 | 1 | 2 | 1 | 1 |
-| Platform.Host | 83 | 1.73 | 6 | 48 | 18 | 11 | 4 | 1 | 1 |
+| Platform.Host | 85 | 1.72 | 6 | 50 | 18 | 11 | 4 | 1 | 1 |
 | Platform.Mcp | 12 | 1.92 | 4 | 4 | 6 | 1 | 1 | 0 | 0 |
 | Platform.Migrate | 18 | 2.44 | 5 | 6 | 5 | 3 | 1 | 3 | 0 |
 | Platform.Modules | 28 | 1.64 | 4 | 15 | 9 | 3 | 1 | 0 | 0 |
 | Platform.Orleans | 7 | 3.14 | 5 | 0 | 3 | 1 | 2 | 1 | 0 |
 | Platform.ServiceDefaults | 4 | 1.50 | 3 | 3 | 0 | 1 | 0 | 0 | 0 |
-| Platform.Sql | 5 | 1.60 | 3 | 3 | 1 | 1 | 0 | 0 | 0 |
+| Platform.Sql | 6 | 1.50 | 3 | 4 | 1 | 1 | 0 | 0 | 0 |
+| Telesales.Bench | 7 | 1.14 | 2 | 6 | 1 | 0 | 0 | 0 | 0 |
+| Telesales.Cli | 41 | 1.41 | 4 | 29 | 9 | 1 | 2 | 0 | 0 |
+| Telesales.Core | 122 | 1.64 | 4 | 67 | 38 | 11 | 6 | 0 | 0 |
+| Telesales.Mcp | 13 | 1.00 | 1 | 13 | 0 | 0 | 0 | 0 | 0 |
+| Telesales.Module | 8 | 1.38 | 2 | 5 | 3 | 0 | 0 | 0 | 0 |
+| Telesales.Postgres | 33 | 1.30 | 2 | 23 | 10 | 0 | 0 | 0 | 0 |
 
-| All | 379 | 1.68 | 6 |
+| All | 607 | 1.60 | 6 |
 
 Highest members:
 
@@ -37,8 +43,8 @@ Highest members:
 - 5 `Migrator.OpenWithRetryAsync` src/Platform.Migrate/Migrator.cs:238
 - 5 `Program.Main` src/Platform.Migrate/Program.cs:7
 - 5 `PlatformSilo.CreateMode` src/Platform.Orleans/PlatformSilo.cs:74
-- 4 `CliSettings.FromEnvironment` src/Platform.Cli/CliSettings.cs:17
-- 4 `NetworkErrorFilter.InvokeAsync` src/Platform.Cli/NetworkErrorFilter.cs:7
-- 4 `Output.Table` src/Platform.Cli/Output.cs:41
-- 4 `Secret.ReadLine` src/Platform.Cli/PlatformCommands.cs:146
-- 4 `Text.IsNameChar` src/Platform.Core/Text.cs:26
+- 4 `Kinds.ParseStatus` modules/Telesales/Telesales.Core/Kinds.cs:46
+- 4 `Kinds.ParseOutcome` modules/Telesales/Telesales.Core/Kinds.cs:48
+- 4 `Rules.Callback` modules/Telesales/Telesales.Core/Rules.cs:49
+- 4 `Rules.IsPhone` modules/Telesales/Telesales.Core/Rules.cs:91
+- 4 `ScalarSums.Tally` modules/Telesales/Telesales.Core/Sums.cs:37

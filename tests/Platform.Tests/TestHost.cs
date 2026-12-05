@@ -7,7 +7,7 @@ public class TestHost : WebApplicationFactory<Program>
 {
     public const string Key = "platform-test-key-0123";
 
-    protected virtual string? Modules => null;
+    protected virtual string? Modules => "pingpong";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

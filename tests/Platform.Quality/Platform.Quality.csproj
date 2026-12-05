@@ -9,6 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Platform.Core\Platform.Core.csproj" />
     <ProjectReference Include="..\..\modules\PingPong\PingPong.Core\PingPong.Core.csproj" />
+    <ProjectReference Include="..\..\modules\Telesales\Telesales.Core\Telesales.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
