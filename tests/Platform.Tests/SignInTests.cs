@@ -31,8 +31,7 @@ public sealed class SignInTests(TestHost host) : IClassFixture<TestHost>
     public async Task Bearer_key_reaches_the_api_and_lists_the_modules_it_runs()
     {
         var platform = await host.SignedIn().GetFromJsonAsync<PlatformDto>("/api/platform", Ct);
-        Assert.Contains("pingpong", platform!.Modules);
-        Assert.Contains("office", platform.Modules);
+        Assert.Equal(["pingpong"], platform!.Modules);
     }
 
     [Fact]

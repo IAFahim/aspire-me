@@ -19,6 +19,7 @@
     <Project Path="modules/Directory/Directory.Module/Directory.Module.csproj" />
     <Project Path="modules/Directory/Directory.Postgres/Directory.Postgres.csproj" />
     <Project Path="modules/Directory/tests/Directory.Tests/Directory.Tests.csproj" />
+  </Folder>
   <Folder Name="/modules/Office/">
     <Project Path="modules/Office/Office.Core/Office.Core.csproj" />
     <Project Path="modules/Office/Office.Postgres/Office.Postgres.csproj" />

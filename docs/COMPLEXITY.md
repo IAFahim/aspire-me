@@ -11,6 +11,12 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 | Directory.Mcp | 11 | 1.00 | 1 | 11 | 0 | 0 | 0 | 0 | 0 |
 | Directory.Module | 55 | 2.02 | 6 | 21 | 23 | 5 | 3 | 1 | 2 |
 | Directory.Postgres | 74 | 1.38 | 3 | 50 | 20 | 4 | 0 | 0 | 0 |
+| Office.Bench | 6 | 1.00 | 1 | 6 | 0 | 0 | 0 | 0 | 0 |
+| Office.Cli | 41 | 1.12 | 2 | 36 | 5 | 0 | 0 | 0 | 0 |
+| Office.Core | 126 | 1.56 | 4 | 75 | 34 | 15 | 2 | 0 | 0 |
+| Office.Mcp | 17 | 1.00 | 1 | 17 | 0 | 0 | 0 | 0 | 0 |
+| Office.Module | 28 | 1.71 | 4 | 14 | 10 | 2 | 2 | 0 | 0 |
+| Office.Postgres | 25 | 1.20 | 3 | 21 | 3 | 1 | 0 | 0 | 0 |
 | PingPong.Cli | 22 | 1.09 | 2 | 20 | 2 | 0 | 0 | 0 | 0 |
 | PingPong.Core | 37 | 1.49 | 3 | 22 | 12 | 3 | 0 | 0 | 0 |
 | PingPong.Grains | 31 | 1.03 | 2 | 30 | 1 | 0 | 0 | 0 | 0 |
@@ -20,15 +26,21 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 | Platform.Cli | 75 | 1.87 | 5 | 37 | 19 | 13 | 4 | 2 | 0 |
 | Platform.Core | 21 | 1.57 | 4 | 13 | 5 | 2 | 1 | 0 | 0 |
 | Platform.Data | 13 | 2.46 | 6 | 6 | 2 | 1 | 2 | 1 | 1 |
-| Platform.Host | 87 | 1.71 | 6 | 52 | 17 | 12 | 4 | 1 | 1 |
+| Platform.Host | 91 | 1.68 | 6 | 56 | 17 | 12 | 4 | 1 | 1 |
 | Platform.Mcp | 12 | 1.92 | 4 | 4 | 6 | 1 | 1 | 0 | 0 |
 | Platform.Migrate | 19 | 2.37 | 5 | 7 | 5 | 3 | 1 | 3 | 0 |
 | Platform.Modules | 28 | 1.64 | 4 | 15 | 9 | 3 | 1 | 0 | 0 |
 | Platform.Orleans | 7 | 3.14 | 5 | 0 | 3 | 1 | 2 | 1 | 0 |
 | Platform.ServiceDefaults | 4 | 1.50 | 3 | 3 | 0 | 1 | 0 | 0 | 0 |
 | Platform.Sql | 6 | 1.50 | 3 | 4 | 1 | 1 | 0 | 0 | 0 |
+| Telesales.Bench | 7 | 1.14 | 2 | 6 | 1 | 0 | 0 | 0 | 0 |
+| Telesales.Cli | 41 | 1.41 | 4 | 29 | 9 | 1 | 2 | 0 | 0 |
+| Telesales.Core | 122 | 1.65 | 4 | 67 | 38 | 10 | 7 | 0 | 0 |
+| Telesales.Mcp | 13 | 1.00 | 1 | 13 | 0 | 0 | 0 | 0 | 0 |
+| Telesales.Module | 8 | 1.38 | 2 | 5 | 3 | 0 | 0 | 0 | 0 |
+| Telesales.Postgres | 33 | 1.30 | 2 | 23 | 10 | 0 | 0 | 0 | 0 |
 
-| All | 865 | 1.63 | 6 |
+| All | 1336 | 1.56 | 6 |
 
 Highest members:
 
