@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The platform's own tests: kernel, sign-in, migrate, module databases, and the architecture rules checked over
+       compiled assemblies. Each module's behaviour is tested in modules/<X>/tests. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Platform.Host\Platform.Host.csproj" />
+    <ProjectReference Include="..\..\src\Platform.Cli\Platform.Cli.csproj" />
+    <ProjectReference Include="..\..\src\Platform.Migrate\Platform.Migrate.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

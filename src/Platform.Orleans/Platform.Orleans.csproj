@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The one Orleans silo per host, added by the first grain module that asks for it. Only grain modules reference
+       this project, so a process running no grain module (Platform:Modules=office) starts no silo. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Orleans.Server" />
+    <PackageReference Include="Microsoft.Orleans.Clustering.AdoNet" />
+    <PackageReference Include="Microsoft.Orleans.Persistence.AdoNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Platform.Data\Platform.Data.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Platform.Tests" />
+    <InternalsVisibleTo Include="PingPong.Tests" />
+  </ItemGroup>
+</Project>

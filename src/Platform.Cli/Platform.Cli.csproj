@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- `plat`: one Native AOT CLI for every module. Each module owns its command source in modules/<X>/cli/ and it is
+       compiled in here (ConsoleAppFramework cannot register commands from another assembly: CAF014). A module's
+       command classes carry [RegisterCommands("<module> <noun>")], so adding a module touches nothing in this folder.
+       HTTP only: references *.Contracts, never a module's implementation or Orleans. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>plat</AssemblyName>
+    <RootNamespace>Platform.Cli</RootNamespace>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\modules\*\cli\**\*.cs" LinkBase="Modules" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="ConsoleAppFramework">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Contracts of every module: one line each. -->
+    <ProjectReference Include="..\..\modules\PingPong\PingPong.Contracts\PingPong.Contracts.csproj" />
+  </ItemGroup>
+</Project>

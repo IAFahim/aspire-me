@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- One-shot migrate step, the only process that ever holds the Postgres admin login. Native AOT: every SQL file is
+       embedded, so the binary is the whole migration set. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <ProjectReference Include="..\Platform.Data\Platform.Data.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The platform database: Orleans clustering only. -->
+    <EmbeddedResource Include="..\..\db\orleans\0001_orleans_main.sql;..\..\db\orleans\0002_orleans_clustering.sql"
+                      LogicalName="platform/%(Filename)%(Extension)" />
+    <!-- One database per module, named after the module's folder in lower case. -->
+    <EmbeddedResource Include="..\..\modules\**\db\migrations\*.sql"
+                      LogicalName="modules/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Import Project="..\..\modules\*\db\Migrations.props" />
+</Project>

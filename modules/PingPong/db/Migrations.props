@@ -1,0 +1,10 @@
+<Project>
+  <!-- Imported by Platform.Migrate (wildcard import of modules/*/db/Migrations.props). PingPong is the one module with
+       grains, so its database also gets Orleans' own main and persistence scripts, shared from db/orleans/ rather
+       than copied. The bare file names match what the single-database version recorded, so an existing pingpong
+       database applies nothing twice. -->
+  <ItemGroup>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\..\db\orleans\0001_orleans_main.sql;$(MSBuildThisFileDirectory)..\..\..\db\orleans\0003_orleans_persistence.sql"
+                      LogicalName="modules/PingPong/db/migrations/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
