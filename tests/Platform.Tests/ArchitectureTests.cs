@@ -2,17 +2,12 @@ using System.Reflection;
 
 namespace Platform.Tests;
 
-/// <summary>
-/// The platform's dependency rules (docs/services/PLAN.md sections 2 and 3), checked over compiled assemblies including
-/// transitive references, not over .csproj files.
-/// </summary>
 public sealed class ArchitectureTests
 {
     private static readonly Assembly Kernel = typeof(Platform.Modules.IModule).Assembly;
     private static readonly Assembly Cli = typeof(Platform.Cli.PlatHttp).Assembly;
     private static readonly Assembly Host = typeof(Program).Assembly;
 
-    /// <summary>Every module the host composes, found through its references (the host names each one explicitly).</summary>
     private static IReadOnlyList<Assembly> ModuleAssemblies() =>
         Host.GetReferencedAssemblies().Where(a => a.Name!.EndsWith(".Module", StringComparison.Ordinal)).Select(Assembly.Load).ToList();
 

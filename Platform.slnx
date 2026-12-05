@@ -21,6 +21,7 @@
     <Project Path="modules/PingPong/tests/PingPong.Tests/PingPong.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Platform.Quality/Platform.Quality.csproj" />
     <Project Path="tests/Platform.Tests/Platform.Tests.csproj" />
   </Folder>
 </Solution>

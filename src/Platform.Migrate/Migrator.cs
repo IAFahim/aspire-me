@@ -4,22 +4,9 @@ using Platform.Sql;
 
 namespace Platform.Migrate;
 
-/// <summary>
-/// Brings every database to the embedded migrations. For each database, in order:
-/// <list type="number">
-/// <item>CREATE DATABASE if missing (alone, outside a transaction: Postgres requires it).</item>
-/// <item>Roles: <c>&lt;db&gt;_owner</c> (NOLOGIN) owns the database and everything in it; <c>&lt;db&gt;_app</c> (LOGIN,
-/// password derived from <see cref="Logins.SecretKey"/>) is what the host connects as. Only the app may connect.</item>
-/// <item>As the owner role: each pending file in its own transaction, recorded by bare file name in that database's
-/// schema_migrations.</item>
-/// <item>The app gets read/write on data and nothing else: no DDL, no writes to schema_migrations or to the SQL text
-/// Orleans runs (OrleansQuery).</item>
-/// </list>
-/// One advisory lock, taken on the admin's <c>postgres</c> connection, covers the whole run: a second migrate waits.
-/// </summary>
 public sealed class Migrator(string adminConnectionString, string secret, TextWriter log)
 {
-    private const long AdvisoryLockKey = 0x504C4154464F524D; // "PLATFORM"
+    private const long AdvisoryLockKey = 0x504C4154464F524D;
 
     public async Task<int> RunAsync(IReadOnlyList<DatabaseMigrations> databases, CancellationToken ct = default)
     {
@@ -56,7 +43,6 @@ public sealed class Migrator(string adminConnectionString, string secret, TextWr
     private string For(string database)
     {
         var builder = new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = database, Pooling = false };
-        // GSS (Kerberos) off unless asked for: the slim .NET images lack libgssapi and Npgsql logs an error per connection.
         if (!adminConnectionString.Contains("Gss Encryption Mode", StringComparison.OrdinalIgnoreCase))
         {
             builder.GssEncryptionMode = GssEncryptionMode.Disable;
@@ -70,7 +56,6 @@ public sealed class Migrator(string adminConnectionString, string secret, TextWr
         var owner = Logins.OwnerRole(database);
         var app = Logins.AppRole(database);
 
-        // The password goes in as a bound parameter and Postgres quotes it itself (format %L): never spliced here.
         await using (var cmd = new NpgsqlCommand("SELECT set_config('platform.app_password', @password, false)", server))
         {
             cmd.Parameters.AddWithValue("password", Logins.AppPassword(secret, database));
@@ -100,7 +85,6 @@ public sealed class Migrator(string adminConnectionString, string secret, TextWr
             await Execute(server, "RESET platform.app_password", ct);
         }
 
-        // Lets the admin SET ROLE to the owner. Needed on managed Postgres, where the admin is not a superuser.
         await Execute(server, $"GRANT {owner} TO CURRENT_USER", ct);
 
         await using (var exists = new NpgsqlCommand("SELECT EXISTS (SELECT FROM pg_database WHERE datname = @name)", server))
@@ -120,7 +104,6 @@ public sealed class Migrator(string adminConnectionString, string secret, TextWr
             """, ct);
     }
 
-    /// <summary>Anything the admin login (or an older version of this tool) created is handed to the owner role.</summary>
     private static async Task TransferOwnershipAsync(NpgsqlConnection connection, string database, CancellationToken ct)
     {
         var owner = Logins.OwnerRole(database);
@@ -171,7 +154,6 @@ public sealed class Migrator(string adminConnectionString, string secret, TextWr
 
     private async Task<int> ApplyAsync(NpgsqlConnection connection, DatabaseMigrations database, CancellationToken ct)
     {
-        // Everything from here on is created by, and owned by, the owner role rather than the admin login.
         await Execute(connection, $"SET ROLE {Logins.OwnerRole(database.Database)}", ct);
         try
         {
@@ -227,7 +209,6 @@ public sealed class Migrator(string adminConnectionString, string secret, TextWr
         }
     }
 
-    /// <summary>Re-applied every run, so tables added by later migrations are covered without a grant line in each file.</summary>
     private static async Task GrantAppAsync(NpgsqlConnection connection, string database, CancellationToken ct)
     {
         var app = Logins.AppRole(database);
@@ -254,7 +235,6 @@ public sealed class Migrator(string adminConnectionString, string secret, TextWr
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
-    // The database container can report "started" a moment before it accepts connections.
     private async Task<NpgsqlConnection> OpenWithRetryAsync(string connectionString, CancellationToken ct)
     {
         for (var attempt = 1; ; attempt++)

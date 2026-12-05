@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 
 namespace Platform.Tests;
 
-/// <summary>Platform:Modules decides what a process runs; the API, and through it the web app and CLI, follow.</summary>
 public sealed class ModuleSelectionTests(HostWithoutPingPong host) : IClassFixture<HostWithoutPingPong>
 {
     [Fact]

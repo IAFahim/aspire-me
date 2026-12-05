@@ -1,0 +1,20 @@
+P:System.DateTime.Now;Read time from IClock
+P:System.DateTime.UtcNow;Read time from IClock
+P:System.DateTime.Today;Read time from IClock
+P:System.DateTimeOffset.Now;Read time from IClock
+P:System.DateTimeOffset.UtcNow;Read time from IClock
+P:System.TimeProvider.System;Read time from IClock
+M:System.Guid.NewGuid;Take ids from IIds
+M:System.Guid.CreateVersion7;Take ids from IIds
+M:System.Guid.CreateVersion7(System.DateTimeOffset);Take ids from IIds
+T:System.Random;Core is deterministic
+T:System.Security.Cryptography.RandomNumberGenerator;Core is deterministic
+T:System.Diagnostics.Stopwatch;Core is deterministic
+T:System.Console;Core has no door
+T:System.Environment;Core reads no machine state
+T:System.IO.File;Core does no I/O
+T:System.IO.Directory;Core does no I/O
+T:System.Net.Http.HttpClient;Core does no I/O
+T:System.Threading.Thread;Core does not block
+M:System.Threading.Tasks.Task.Delay(System.Int32);Core does not wait
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan);Core does not wait

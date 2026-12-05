@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Platform.Tests;
 
-/// <summary>The real host, every module in Development mode (in-memory Orleans), on ports no other test uses.</summary>
 public class TestHost : WebApplicationFactory<Program>
 {
     public const string Key = "platform-test-key-0123";
@@ -30,7 +29,6 @@ public class TestHost : WebApplicationFactory<Program>
     }
 }
 
-/// <summary>A process that runs no ping pong: what a PC with only Office installed would run.</summary>
 public sealed class HostWithoutPingPong : TestHost
 {
     protected override string Modules => "none";

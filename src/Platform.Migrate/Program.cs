@@ -2,13 +2,6 @@ using Platform.Sql;
 
 namespace Platform.Migrate;
 
-// One-shot migrate step, and the only thing that ever connects with the Postgres admin login. Creates every database
-// (platform, then one per module), its owner and app roles, applies the embedded migrations, grants the app, exits 0.
-//
-// Admin connection string: ConnectionStrings__platform-admin (what Aspire injects) or the first argument. Any database
-// in it is ignored: migrate connects to "postgres" and to each module database in turn.
-// PLATFORM_DB_SECRET: every module's app password is derived from it. Rotating it is "change the value, run
-// migrate, restart the host".
 internal static class Program
 {
     public static async Task<int> Main(string[] args)

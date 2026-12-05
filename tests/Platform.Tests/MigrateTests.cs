@@ -4,10 +4,6 @@ using Platform.Migrate;
 
 namespace Platform.Tests;
 
-/// <summary>
-/// Runs the real migrator against a real Postgres. Skipped unless PLATFORM_TEST_ADMIN (an admin connection string)
-/// and PLATFORM_DB_SECRET are set; CI's postgres-smoke job sets them.
-/// </summary>
 public sealed class MigrateTests
 {
     private static readonly string? Admin = Environment.GetEnvironmentVariable("PLATFORM_TEST_ADMIN");

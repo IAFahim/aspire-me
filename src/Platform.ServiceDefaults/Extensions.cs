@@ -9,17 +9,11 @@ using OpenTelemetry.Trace;
 
 namespace Microsoft.Extensions.Hosting;
 
-/// <summary>
-/// Shared service defaults: OpenTelemetry (logs, metrics, traces over OTLP), health checks,
-/// service discovery and HTTP resilience. Works with or without Aspire: telemetry is only
-/// exported when OTEL_EXPORTER_OTLP_ENDPOINT is set.
-/// </summary>
 public static class ServiceDefaultsExtensions
 {
     public const string HealthEndpointPath = "/health";
     public const string AlivenessEndpointPath = "/alive";
 
-    // Orleans publishes its meter and activity sources under these names.
     private static readonly string[] OrleansMeters = ["Microsoft.Orleans"];
     private static readonly string[] OrleansActivitySources = ["Microsoft.Orleans.Runtime", "Microsoft.Orleans.Application"];
 
@@ -73,10 +67,6 @@ public static class ServiceDefaultsExtensions
         return builder;
     }
 
-    /// <summary>
-    /// Maps <c>/health</c> (ready: every check passes) and <c>/alive</c> (live checks only).
-    /// Neither reveals details, so both are safe to expose to a load balancer.
-    /// </summary>
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
         app.MapHealthChecks(HealthEndpointPath).AllowAnonymous();
