@@ -195,6 +195,7 @@ describe("agent desk", () => {
       </Plat>,
     );
     expect(await screen.findByText("Ada Byron")).toBeTruthy();
+    await vi.waitFor(() => expect(seen?.calls.map((c) => c.plat)).toContain("plat telesales calls log l1 --outcome connected --seconds 0 --agent bob"));
     const plats = seen?.calls.map((c) => c.plat) ?? [];
     expect(plats).toContain("plat telesales leads card --agent bob");
     expect(plats).toContain("plat telesales leads next --campaign c1 --agent bob");

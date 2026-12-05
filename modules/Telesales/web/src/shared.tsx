@@ -143,7 +143,7 @@ export const formatDay = (day: string): string => dayFormat.format(new Date(`${d
 
 export function When({ at, time = false }: { at: string; time?: boolean }) {
   return (
-    <time dateTime={at} title={shortDate.format(new Date(at))} className="tabular-nums">
+    <time dateTime={at} title={shortDate.format(new Date(at))} className="whitespace-nowrap">
       {time ? formatTime(at) : formatWhen(at)}
     </time>
   );

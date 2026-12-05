@@ -121,6 +121,24 @@ Each write calls `IChanges.Changed("telesales", topic, subject)`:
 - `leads` with the lead id, for an add, an edit or a lease;
 - `calls` with the lead id, exactly once per call logged.
 
+## Web pages
+
+`web/` is a workspace package (`@plat/telesales-web`) that the switchboard finds through its `manifest.tsx`. Every page has the wiring strip (the `plat telesales …` command, the HTTP call and the tables behind it), and its state lives in the URL.
+
+| Page | Path | What |
+|---|---|---|
+| Agent desk | `/telesales?agent&campaign&a2ui=1` | Next lead, the lead card with its last calls, a call timer kept in the browser, and the outcome form that logs the call. `?agent=` works as another agent (needs `telesales.lead`, audited). "Show agent view" draws `a2ui://telesales/lead-card`. A lost outcome asks first, since the lead leaves the queue for good. |
+| Leads | `/telesales/leads?campaign&status&after&edit` | Leads filtered by campaign and status, 25 a page with `after`, add and edit. |
+| Campaigns | `/telesales/campaigns?edit` | List, add (optionally paused), pause or start, rename. |
+| Panel | `/telesales/panel?day=yyyy-mm-dd` | The day's totals, a row per agent, and calls per hour as an SVG bar chart with the same numbers as a table. Days are UTC. |
+| Audit | `/telesales/audit` | The newest 100 acting-as rows, newest first. The API lists oldest first, so the page reads every page of 500 and keeps the tail. |
+
+The lamp counts **callbacks due today**: `callbacksDue` from `GET /api/telesales/panel`, refreshed on the `calls` change hint.
+
+Errors from the API show beside their field (`phone`, `seconds`, `callbackAt`, …); a 409 such as "You do not hold this lead" shows in the lead card with a way to take the next lead. Tests: `web/src/Telesales.test.tsx` and `web/src/LeadCardSurface.test.tsx`, run by `npm test` at the repo root.
+
+`scripts/screenshots-telesales.sh` starts a host against a migrated Postgres, seeds it with `plat telesales …`, and writes `docs/screenshots/telesales-0*-{light,dark}.png`.
+
 ## Database
 
 `db/migrations/0001_telesales.sql` creates `campaigns`, `leads`, `calls` and `acting_audit`.

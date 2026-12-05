@@ -110,15 +110,17 @@ function AddLead({ campaigns, filter, onDraft, onAdded }: { campaigns: readonly 
         Add a lead
       </h2>
       {outcome.form !== undefined && <Notice tone="danger">{outcome.form}</Notice>}
-      <Select label="Campaign" name="campaign" value={campaign} onChange={(v) => set({ campaign: v })} error={outcome.fields["campaign"]}>
-        {campaigns.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-            {c.active ? "" : " (paused)"}
-          </option>
-        ))}
-      </Select>
-      <LeadFields draft={{ ...draft, campaign }} set={set} errors={outcome.fields} />
+      <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Select label="Campaign" name="campaign" value={campaign} onChange={(v) => set({ campaign: v })} error={outcome.fields["campaign"]}>
+          {campaigns.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+              {c.active ? "" : " (paused)"}
+            </option>
+          ))}
+        </Select>
+        <LeadFields draft={{ ...draft, campaign }} set={set} errors={outcome.fields} />
+      </div>
       <button className="btn" disabled={busy}>
         {busy ? "Adding…" : "Add lead"}
       </button>
@@ -150,7 +152,9 @@ function EditLead({ lead, onDone }: { lead: Lead; onDone: (lead: Lead | undefine
         Edit {lead.name}
       </h2>
       {outcome.form !== undefined && <Notice tone="danger">{outcome.form}</Notice>}
-      <LeadFields draft={draft} set={(change) => setDraft((d) => ({ ...d, ...change }))} errors={outcome.fields} />
+      <div className="grid items-start gap-3 sm:grid-cols-3">
+        <LeadFields draft={draft} set={(change) => setDraft((d) => ({ ...d, ...change }))} errors={outcome.fields} />
+      </div>
       <div className="flex gap-2">
         <button className="btn" disabled={busy}>
           {busy ? "Saving…" : "Save lead"}
@@ -197,16 +201,16 @@ function LeadRows({ leads, names, onEdit }: { leads: readonly Lead[]; names: Rea
           {leads.map((lead) => (
             <tr key={lead.id} className="table-row border-b border-edge/20 last:border-0">
               <td className="px-4 py-2">
-                <span className="font-medium">{lead.name}</span>
+                <span className="font-medium whitespace-nowrap">{lead.name}</span>
                 {lead.company !== null && <span className="block text-muted">{lead.company}</span>}
               </td>
               <td className="px-4 py-2 font-mono whitespace-nowrap tabular-nums">{lead.phone}</td>
-              <td className="px-4 py-2">{names.get(lead.campaign) ?? <span className="font-mono text-xs">{lead.campaign}</span>}</td>
+              <td className="px-4 py-2 whitespace-nowrap">{names.get(lead.campaign) ?? <span className="font-mono text-xs">{lead.campaign}</span>}</td>
               <td className="px-4 py-2 whitespace-nowrap">
                 {statusText[lead.status]}
                 {lead.callbackAt !== null && (
                   <span className="block text-muted">
-                    <time dateTime={lead.callbackAt}>{formatAgo(lead.callbackAt)}</time>
+                    due <time dateTime={lead.callbackAt}>{formatAgo(lead.callbackAt)}</time>
                   </span>
                 )}
               </td>
@@ -255,7 +259,29 @@ export function Leads() {
   return (
     <>
       <TelesalesHeader title="Leads" />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+      <div className="space-y-6">
+        <div className="space-y-6">
+          {edit !== null &&
+            (editing.data !== undefined ? (
+              <EditLead
+                key={editing.data.id}
+                lead={editing.data}
+                onDone={(saved) => {
+                  setEdit(null);
+                  if (saved !== undefined) tell(`Saved ${saved.name}.`);
+                }}
+              />
+            ) : editing.error !== undefined ? (
+              <Notice tone="danger">{editing.error.message}</Notice>
+            ) : (
+              <Loading what="the lead" />
+            ))}
+          {campaigns.data === undefined ? (
+            <Loading what="campaigns" />
+          ) : (
+            <AddLead campaigns={list} filter={campaign} onDraft={setDraft} onAdded={(lead) => tell(`Added ${lead.name} to ${names.get(lead.campaign) ?? "the campaign"}.`)} />
+          )}
+        </div>
         <section aria-labelledby="leads-title">
           <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
             <h2 id="leads-title" className="text-lg font-semibold">
@@ -315,28 +341,6 @@ export function Leads() {
           </nav>
         </section>
 
-        <aside className="space-y-6">
-          {edit !== null &&
-            (editing.data !== undefined ? (
-              <EditLead
-                key={editing.data.id}
-                lead={editing.data}
-                onDone={(saved) => {
-                  setEdit(null);
-                  if (saved !== undefined) tell(`Saved ${saved.name}.`);
-                }}
-              />
-            ) : editing.error !== undefined ? (
-              <Notice tone="danger">{editing.error.message}</Notice>
-            ) : (
-              <Loading what="the lead" />
-            ))}
-          {campaigns.data === undefined ? (
-            <Loading what="campaigns" />
-          ) : (
-            <AddLead campaigns={list} filter={campaign} onDraft={setDraft} onAdded={(lead) => tell(`Added ${lead.name} to ${names.get(lead.campaign) ?? "the campaign"}.`)} />
-          )}
-        </aside>
       </div>
     </>
   );

@@ -132,7 +132,7 @@ export function Panel() {
             <Stat label="Wins" value={formatNumber(data.wins)} />
             <Stat label="Conversion" value={formatPercent(data.conversion)} />
             <Stat label="Callbacks due" value={formatNumber(data.callbacksDue)} />
-            <Stat label="Talk time" value={clock(data.talkSeconds)} />
+            <Stat label="Talk time (m:ss)" value={clock(data.talkSeconds)} />
           </dl>
           <p className="-mt-4 text-sm text-muted">Connects are calls that were answered. Conversion is wins divided by connects.</p>
 
@@ -154,7 +154,7 @@ export function Panel() {
                     <th scope="col" className="px-4 py-2 font-medium">
                       Agent
                     </th>
-                    {["Calls", "Connects", "Wins", "Talk time", "Conversion"].map((h) => (
+                    {["Calls", "Connects", "Wins", "Talk time (m:ss)", "Conversion"].map((h) => (
                       <th key={h} scope="col" className="px-4 py-2 text-right font-medium">
                         {h}
                       </th>
