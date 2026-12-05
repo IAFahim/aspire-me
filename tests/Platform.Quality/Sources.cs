@@ -21,11 +21,11 @@ public static class Sources
     public static readonly IReadOnlyList<SourceFile> All = [.. Scan()];
 
     static string FindRoot(string from) =>
-        File.Exists(Path.Combine(from, "Platform.slnx")) ? from : FindRoot(Directory.GetParent(from)!.FullName);
+        File.Exists(Path.Combine(from, "Platform.slnx")) ? from : FindRoot(System.IO.Directory.GetParent(from)!.FullName);
 
     static IEnumerable<SourceFile> Scan() =>
         new[] { "src", "modules", "tests" }
-            .SelectMany(dir => Directory.EnumerateFiles(Path.Combine(Root, dir), "*.cs", SearchOption.AllDirectories))
+            .SelectMany(dir => System.IO.Directory.EnumerateFiles(Path.Combine(Root, dir), "*.cs", SearchOption.AllDirectories))
             .Select(full => Path.GetRelativePath(Root, full).Replace('\\', '/'))
             .Where(path => !path.Contains("/bin/", StringComparison.Ordinal) && !path.Contains("/obj/", StringComparison.Ordinal))
             .Order(StringComparer.Ordinal)
@@ -37,7 +37,7 @@ public static class Sources
     static string ProjectOf(string path) =>
         path.Split('/') is ["modules", var module, "cli", ..] ? module + ".Cli" : ProjectIn(Path.GetDirectoryName(Path.Combine(Root, path))!);
 
-    static string ProjectIn(string dir) => Directory.GetFiles(dir, "*.csproj").FirstOrDefault() is { } project
+    static string ProjectIn(string dir) => System.IO.Directory.GetFiles(dir, "*.csproj").FirstOrDefault() is { } project
         ? Path.GetFileNameWithoutExtension(project)
-        : ProjectIn(Directory.GetParent(dir)!.FullName);
+        : ProjectIn(System.IO.Directory.GetParent(dir)!.FullName);
 }

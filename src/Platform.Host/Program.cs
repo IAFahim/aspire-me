@@ -1,3 +1,4 @@
+using Directory.Module;
 using PingPong.Module;
 using Platform.Host;
 using Platform.Modules;
@@ -11,6 +12,7 @@ builder.AddPlatformApi();
 builder.AddPlatformMcp();
 
 builder.AddModule<PingPongModule, WebApplicationBuilder>();
+builder.AddModule<DirectoryModule, WebApplicationBuilder>();
 
 var app = builder.Build();
 ModuleHostExtensions.CheckSelection(app.Configuration, app.Services.GetServices<KnownModule>().Select(m => m.Name));
@@ -26,6 +28,7 @@ app.MapDefaultEndpoints();
 
 var api = app.MapPlatformApi();
 api.MapModule<PingPongModule>();
+api.MapModule<DirectoryModule>();
 
 app.MapPlatformMcp();
 app.MapWebApp();

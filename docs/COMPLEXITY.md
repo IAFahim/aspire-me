@@ -6,27 +6,33 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 
 | Project | Members | Mean | Max | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Directory.Cli | 74 | 1.32 | 6 | 57 | 14 | 1 | 1 | 0 | 1 |
+| Directory.Core | 231 | 1.64 | 4 | 128 | 67 | 28 | 8 | 0 | 0 |
+| Directory.Mcp | 11 | 1.00 | 1 | 11 | 0 | 0 | 0 | 0 | 0 |
+| Directory.Module | 19 | 1.37 | 3 | 13 | 5 | 1 | 0 | 0 | 0 |
+| Directory.Postgres | 74 | 1.38 | 3 | 50 | 20 | 4 | 0 | 0 | 0 |
 | PingPong.Cli | 22 | 1.09 | 2 | 20 | 2 | 0 | 0 | 0 | 0 |
 | PingPong.Core | 37 | 1.49 | 3 | 22 | 12 | 3 | 0 | 0 | 0 |
 | PingPong.Grains | 31 | 1.03 | 2 | 30 | 1 | 0 | 0 | 0 | 0 |
 | PingPong.Mcp | 6 | 1.00 | 1 | 6 | 0 | 0 | 0 | 0 | 0 |
 | PingPong.Module | 4 | 1.25 | 2 | 3 | 1 | 0 | 0 | 0 | 0 |
 | Platform.AppHost | 15 | 1.27 | 3 | 12 | 2 | 1 | 0 | 0 | 0 |
-| Platform.Cli | 73 | 1.88 | 5 | 35 | 20 | 12 | 4 | 2 | 0 |
+| Platform.Cli | 75 | 1.85 | 5 | 37 | 20 | 12 | 4 | 2 | 0 |
 | Platform.Core | 21 | 1.57 | 4 | 13 | 5 | 2 | 1 | 0 | 0 |
 | Platform.Data | 13 | 2.46 | 6 | 6 | 2 | 1 | 2 | 1 | 1 |
-| Platform.Host | 83 | 1.73 | 6 | 48 | 18 | 11 | 4 | 1 | 1 |
+| Platform.Host | 85 | 1.72 | 6 | 50 | 18 | 11 | 4 | 1 | 1 |
 | Platform.Mcp | 12 | 1.92 | 4 | 4 | 6 | 1 | 1 | 0 | 0 |
 | Platform.Migrate | 18 | 2.44 | 5 | 6 | 5 | 3 | 1 | 3 | 0 |
 | Platform.Modules | 28 | 1.64 | 4 | 15 | 9 | 3 | 1 | 0 | 0 |
 | Platform.Orleans | 7 | 3.14 | 5 | 0 | 3 | 1 | 2 | 1 | 0 |
 | Platform.ServiceDefaults | 4 | 1.50 | 3 | 3 | 0 | 1 | 0 | 0 | 0 |
-| Platform.Sql | 5 | 1.60 | 3 | 3 | 1 | 1 | 0 | 0 | 0 |
+| Platform.Sql | 6 | 1.50 | 3 | 4 | 1 | 1 | 0 | 0 | 0 |
 
-| All | 379 | 1.68 | 6 |
+| All | 793 | 1.58 | 6 |
 
 Highest members:
 
+- 6 `Show.Parts` modules/Directory/cli/Show.cs:53
 - 6 `LeastPrivilegeCheck.StartAsync` src/Platform.Data/ModuleDatabase.cs:102
 - 6 `PlatformApi.Verify` src/Platform.Host/PlatformApi.cs:85
 - 5 `PlatHttp.FaultOf` src/Platform.Cli/PlatHttp.cs:78
@@ -37,8 +43,7 @@ Highest members:
 - 5 `Migrator.OpenWithRetryAsync` src/Platform.Migrate/Migrator.cs:238
 - 5 `Program.Main` src/Platform.Migrate/Program.cs:7
 - 5 `PlatformSilo.CreateMode` src/Platform.Orleans/PlatformSilo.cs:74
-- 4 `CliSettings.FromEnvironment` src/Platform.Cli/CliSettings.cs:17
-- 4 `NetworkErrorFilter.InvokeAsync` src/Platform.Cli/NetworkErrorFilter.cs:7
-- 4 `Output.Table` src/Platform.Cli/Output.cs:41
-- 4 `Secret.ReadLine` src/Platform.Cli/PlatformCommands.cs:146
-- 4 `Text.IsNameChar` src/Platform.Core/Text.cs:26
+- 4 `DirectoryOps.Logon` modules/Directory/Directory.Core/DirectoryOps.cs:268
+- 4 `DirectoryOps.Check` modules/Directory/Directory.Core/DirectoryOps.cs:293
+- 4 `Ldif.SafeChar` modules/Directory/Directory.Core/Entries.cs:70
+- 4 `Ldif.SafeEnds` modules/Directory/Directory.Core/Entries.cs:72

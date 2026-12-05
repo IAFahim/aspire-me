@@ -33,7 +33,7 @@ public static class SessionFile
 
     public static void Write(string token)
     {
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
         File.WriteAllText(Path, token);
         if (!OperatingSystem.IsWindows())
         {
@@ -53,13 +53,17 @@ public sealed class CliServices(CliSettings settings) : IServiceProvider
 {
     readonly Dictionary<Type, Func<CliServices, object>> factories = [];
     readonly Dictionary<Type, object> made = [];
+    readonly List<string> modules = [];
 
     public CliSettings Settings => settings;
 
     public List<Action<Microsoft.Extensions.DependencyInjection.IMcpServerBuilder, CliServices>> Tools { get; } = [];
 
+    public IReadOnlyList<string> Modules => modules;
+
     public CliServices Module<T>() where T : ICliModule
     {
+        modules.Add(typeof(T).Name.Replace("Cli", "", StringComparison.Ordinal).ToLowerInvariant());
         T.Bind(this);
         Tools.Add(T.Tools);
         return this;

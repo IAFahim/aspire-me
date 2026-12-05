@@ -1,9 +1,11 @@
 using ConsoleAppFramework;
+using Directory.Cli;
 using PingPong.Cli;
 using Platform.Cli;
 
 var services = CliServices.Create(CliSettings.FromEnvironment())
-    .Module<PingPongCli>();
+    .Module<PingPongCli>()
+    .Module<DirectoryCli>();
 
 ConsoleApp.ServiceProvider = services;
 ConsoleApp.LogError = message => Console.Error.WriteLine(message);

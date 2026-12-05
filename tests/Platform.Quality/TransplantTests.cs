@@ -29,7 +29,7 @@ public sealed class TransplantTests
     [Fact]
     public void Core_holds_no_mutable_static_state_and_its_records_are_immutable()
     {
-        var types = new[] { typeof(Platform.Core.Errors).Assembly, typeof(PingPong.Core.Game).Assembly }.SelectMany(a => a.GetTypes()).ToList();
+        var types = new[] { typeof(Platform.Core.Errors).Assembly, typeof(PingPong.Core.Game).Assembly, typeof(global::Directory.Core.Names).Assembly }.SelectMany(a => a.GetTypes()).ToList();
         var mutable = types.SelectMany(t => t.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
                 .Where(f => !f.IsInitOnly && !f.IsLiteral && !f.Name.StartsWith('<') && !t.Name.StartsWith('<'))
                 .Select(f => t.Name + "." + f.Name))
@@ -48,7 +48,7 @@ public sealed class TransplantTests
     static ISourceGenerator JsonGenerator()
     {
         var packs = Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "..", "..", "..", "packs", "Microsoft.NETCore.App.Ref");
-        var version = Directory.GetDirectories(packs).Order(StringComparer.Ordinal).Last();
+        var version = System.IO.Directory.GetDirectories(packs).Order(StringComparer.Ordinal).Last();
         var assembly = Assembly.LoadFrom(Path.Combine(version, "analyzers", "dotnet", "cs", "System.Text.Json.SourceGeneration.dll"));
         return ((IIncrementalGenerator)Activator.CreateInstance(assembly.GetTypes().Single(t => t.Name == "JsonSourceGenerator"))!).AsSourceGenerator();
     }

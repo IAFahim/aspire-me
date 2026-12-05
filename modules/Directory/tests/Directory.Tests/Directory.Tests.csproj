@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="CsCheck" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Directory.Core\Directory.Core.csproj" />
+    <ProjectReference Include="..\..\Directory.Postgres\Directory.Postgres.csproj" />
+    <ProjectReference Include="..\..\Directory.Mcp\Directory.Mcp.csproj" />
+    <ProjectReference Include="..\..\Directory.Module\Directory.Module.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Platform.Host\Platform.Host.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Platform.Cli\Platform.Cli.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Platform.Sql\Platform.Sql.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

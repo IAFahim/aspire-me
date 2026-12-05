@@ -1,0 +1,29 @@
+[
+  {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "desk",
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+    }
+  },
+  {
+    "version": "1.0",
+    "updateComponents": {
+      "surfaceId": "desk",
+      "components": [
+        { "id": "root", "component": "Card", "child": "desk" },
+        { "id": "desk", "component": "Column", "children": ["title", "who", "steps", "usable"] },
+        { "id": "title", "component": "Text", "text": "What this desk shows", "variant": "h3" },
+        { "id": "who", "component": "Row", "children": ["computer", "user"], "justify": "spaceBetween" },
+        { "id": "computer", "component": "Text", "text": { "@path": "/computer" } },
+        { "id": "user", "component": "Text", "text": { "@path": "/user" } },
+        { "id": "steps", "component": "List", "children": { "path": "/steps", "componentId": "step" } },
+        { "id": "step", "component": "Row", "children": ["stage", "shown", "source"], "justify": "spaceBetween" },
+        { "id": "stage", "component": "Text", "text": { "@path": "stage" }, "variant": "caption" },
+        { "id": "shown", "component": "Text", "text": { "@path": "shown" } },
+        { "id": "source", "component": "Text", "text": { "@path": "source" }, "variant": "caption" },
+        { "id": "usable", "component": "Text", "text": { "@path": "/steps/2/shown" } }
+      ]
+    }
+  }
+]

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Directory.Core\Directory.Core.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform.Mcp\Platform.Mcp.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="desk.a2ui.json" LogicalName="desk.a2ui.json" />
+  </ItemGroup>
+</Project>

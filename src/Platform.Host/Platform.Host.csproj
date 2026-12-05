@@ -11,9 +11,11 @@
     <ProjectReference Include="..\Platform.Mcp\Platform.Mcp.csproj" />
     <ProjectReference Include="..\Platform.ServiceDefaults\Platform.ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\modules\PingPong\PingPong.Module\PingPong.Module.csproj" />
+    <ProjectReference Include="..\..\modules\Directory\Directory.Module\Directory.Module.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Platform.Tests" />
     <InternalsVisibleTo Include="PingPong.Tests" />
+    <InternalsVisibleTo Include="Directory.Tests" />
   </ItemGroup>
 </Project>
