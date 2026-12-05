@@ -7,7 +7,7 @@ public class TestHost : WebApplicationFactory<Program>
 {
     public const string Key = "platform-test-key-0123";
 
-    protected virtual string? Modules => null;
+    protected virtual string Modules => "pingpong";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -15,10 +15,7 @@ public class TestHost : WebApplicationFactory<Program>
         builder.UseSetting("Platform:ApiKey", Key);
         builder.UseSetting("Platform:Orleans:SiloPort", "21112");
         builder.UseSetting("Platform:Orleans:GatewayPort", "40001");
-        if (Modules is not null)
-        {
-            builder.UseSetting("Platform:Modules", Modules);
-        }
+        builder.UseSetting("Platform:Modules", Modules);
     }
 
     public HttpClient SignedIn()

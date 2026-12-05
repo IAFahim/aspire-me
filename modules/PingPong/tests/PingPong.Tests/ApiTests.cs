@@ -25,6 +25,7 @@ public sealed class HostFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("Platform:ApiKey", Key);
+        builder.UseSetting("Platform:Modules", "pingpong");
         builder.UseSetting("Platform:Orleans:SiloPort", "21111");
         builder.UseSetting("Platform:Orleans:GatewayPort", "40000");
         builder.ConfigureTestServices(services => services.AddSingleton<IAgentTokens, OneAgent>());
