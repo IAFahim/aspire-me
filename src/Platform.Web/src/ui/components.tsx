@@ -58,15 +58,16 @@ export function EmptyState({ title, children }: { title: string; children: React
   );
 }
 
-export function Lamp({ count, colour, label, size = "md" }: { count: number; colour: string; label: string; size?: "md" | "lg" }) {
-  const previous = useRef(count);
+export function Lamp({ count, colour, label, size = "md" }: { count: number | undefined; colour: string; label: string; size?: "md" | "lg" }) {
+  const previous = useRef<number | undefined>(undefined);
   const [pulse, setPulse] = useState(0);
   const reduced = useReducedMotion();
   useEffect(() => {
-    if (count > previous.current && !reduced) setPulse((p) => p + 1);
+    if (count === undefined) return;
+    if (previous.current !== undefined && count > previous.current && !reduced) setPulse((p) => p + 1);
     previous.current = count;
   }, [count, reduced]);
-  const lit = count > 0;
+  const lit = count !== undefined && count > 0;
   return (
     <span
       className={`lamp ${size === "lg" ? "lamp-lg" : ""} ${lit ? "lamp-lit" : ""}`}

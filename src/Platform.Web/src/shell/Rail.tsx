@@ -38,7 +38,7 @@ export function Rail({ jacks, counts, open }: { jacks: readonly Jack[]; counts: 
       <h2 className="px-2 pb-1 text-xs font-medium tracking-wide text-muted">Jacks</h2>
       <ul className="space-y-1">
         {jacks.map((jack) => {
-          const count = counts[jack.name] ?? 0;
+          const count = counts[jack.name];
           if (jack.hidden !== undefined || jack.manifest === undefined) {
             return (
               <li key={jack.name} className="rounded px-2 py-2 opacity-60">
@@ -60,7 +60,7 @@ export function Rail({ jacks, counts, open }: { jacks: readonly Jack[]; counts: 
                 aria-current={open === jack.name ? "page" : undefined}
                 className={`flex items-center gap-3 rounded px-2 py-2 ${open === jack.name ? "bg-card font-semibold" : "hover:bg-card"}`}
               >
-                <Lamp count={count} colour={lampColour(jack.name)} label={lampLabel(jack, count)} />
+                <Lamp count={count} colour={lampColour(jack.name)} label={lampLabel(jack, count ?? 0)} />
                 <span>{jack.title}</span>
               </Link>
             </li>

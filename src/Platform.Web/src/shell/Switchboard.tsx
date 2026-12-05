@@ -26,15 +26,15 @@ export function Switchboard({ jacks, counts }: { jacks: readonly Jack[]; counts:
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {usable.map((jack) => {
-            const count = counts[jack.name] ?? 0;
+            const count = counts[jack.name];
             return (
               <li key={jack.name}>
                 <Link href={`/${jack.name}`} className="card flex h-full items-start gap-4 p-5 hover:border-edge">
-                  <Lamp size="lg" count={count} colour={lampColour(jack.name)} label={lampLabel(jack, count)} />
+                  <Lamp size="lg" count={count} colour={lampColour(jack.name)} label={lampLabel(jack, count ?? 0)} />
                   <span>
                     <span className="block text-lg font-semibold">{jack.title}</span>
                     <span className="block text-sm text-muted">{jack.manifest?.summary}</span>
-                    <span className="mt-2 block text-sm">{lampLabel(jack, count)}</span>
+                    <span className="mt-2 block text-sm">{count === undefined && jack.manifest?.lamp !== undefined ? "Checking…" : lampLabel(jack, count ?? 0)}</span>
                   </span>
                 </Link>
               </li>

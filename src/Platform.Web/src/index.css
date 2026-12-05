@@ -236,7 +236,7 @@
     border: 1px solid var(--color-edge);
     background:
       linear-gradient(90deg, transparent calc(50% - 1px), var(--color-edge) calc(50% - 1px), var(--color-edge) calc(50% + 1px), transparent calc(50% + 1px)),
-      color-mix(in oklab, var(--color-lamp-pingpong) 7%, var(--color-card));
+      color-mix(in oklab, var(--color-ink) 4%, var(--color-card));
     overflow: hidden;
   }
 
@@ -248,7 +248,7 @@
     height: 0.9rem;
     margin-top: -0.45rem;
     border-radius: 999px;
-    background: var(--color-lamp-pingpong);
+    background: var(--color-ink);
   }
 
   .a2ui-host {
