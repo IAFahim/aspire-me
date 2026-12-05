@@ -174,7 +174,7 @@ decided     2026-12-05 13:28
 $ plat office leave approve <id>   # a second decision
 error: id: Leave request 01a24664-c227-7852-a67e-1779d0bf5b7e is already approved; a decision is final.
 (exit 3)
-$ plat office out --week 2027-01-11
+$ plat office leave out --week 2027-01-11
 week of 2027-01-11 to 2027-01-17
     account  name          from        to          kind
 GH  grace    Grace Hopper  2027-01-11  2027-01-13  holiday

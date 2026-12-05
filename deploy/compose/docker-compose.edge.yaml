@@ -1,0 +1,26 @@
+services:
+  caddy:
+    image: "docker.io/library/caddy:2"
+    environment:
+      PLAT_SITE: "${PLAT_SITE:-localhost}"
+      PLAT_UPSTREAM: "host:${HOST_PORT}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - type: "bind"
+        source: "../caddy/Caddyfile"
+        target: "/etc/caddy/Caddyfile"
+        read_only: true
+      - type: "volume"
+        source: "caddy-data"
+        target: "/data"
+    depends_on:
+      - "host"
+    networks:
+      - "aspire"
+    restart: "unless-stopped"
+volumes:
+  caddy-data:
+    driver: "local"

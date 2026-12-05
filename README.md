@@ -1,81 +1,84 @@
-# aspire-me
+# aspire-me: plat
 
-A reusable foundation for .NET projects built on Microsoft Orleans, with Aspire for local development and a ConsoleAppFramework CLI.
+Four small business services on one platform, each usable from a web app, a CLI, an AI agent (MCP) or plain HTTP:
 
-**Status:** phases 0 to 3 of [docs/PLAN.md](docs/PLAN.md) are built and verified as **PingPong**, a deliberately tiny reference app: players ping, the server pongs and counts hits, a leaderboard ranks them. See [section 13 of the plan](docs/PLAN.md#13-reference-implementation-pingpong-phases-0-to-3) for what was run to verify it.
+| Module | What it does |
+|---|---|
+| **Directory** | A directory shaped like Active Directory: OUs, users, nested groups, computers, a small Group Policy, read-only LDAP. It is the identity provider: roles and visible apps come from here. Not a domain controller ([what it is not](docs/MANUAL.md#70-what-this-system-is-not)). |
+| **Office** | People, leave (request, approve once, who is out this week) and the laptops and phones they hold. As simple as possible. |
+| **Telesales** | Campaigns, leads, a 10-minute lead lease per agent, call outcomes, a live panel. |
+| **Ping pong** | The reference module: players ping, the server pongs and counts hits. |
 
-**Many services:** how a shop, office software and more join PingPong (one platform monorepo of modules, a database per module, one Native AOT CLI) is decided in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), with the debate that produced it in [docs/council/DEBATE.md](docs/council/DEBATE.md) and a runnable proof in [spikes/modular-host](spikes/modular-host).
+Each module keeps its rules in a framework-free `Core` project, its own Postgres database and its own pair of
+least-privilege database roles. No module references another; the host is the only place they meet.
+
+## Branches
+
+| Branch | Holds |
+|---|---|
+| `claude/platform-all` | All four modules in one host. Start here. |
+| `claude/platform-base` | The platform and Ping pong. |
+| `claude/platform-web` | The base plus the web app shell. |
+| `claude/svc-directory`, `claude/svc-office`, `claude/svc-telesales` | One module each on top of the base and the web shell. |
 
 ## Run it
 
 ```bash
-# Everything, with the Aspire dashboard (needs Docker): Postgres, migrate step, host
-dotnet run --project src/PingPong.AppHost
-
-# Or just the host, no database (localhost clustering, in-memory storage)
-dotnet run --project src/PingPong.Host            # http://localhost:5103
-
-# Play
-dotnet run --project src/PingPong.Cli -- players ping alice -m hello
-dotnet run --project src/PingPong.Cli -- players rally alice -n 50
-dotnet run --project src/PingPong.Cli -- players list
-PINGPONG_ADMIN_KEY=dev-admin-key dotnet run --project src/PingPong.Cli -- ops info
-
-# Test
-dotnet test --solution PingPong.slnx
+npm ci
+dotnet run --project src/Platform.AppHost        # Aspire: Postgres, migrate, host, web
 ```
 
-The CLI reads `PINGPONG_API_URL` (default `http://localhost:5103`) and `PINGPONG_ADMIN_KEY` for `ops` commands.
-
-## Web app
-
-The switchboard and the module pages live in `src/Platform.Web` (Vite, React 19, TypeScript, Tailwind v4). Each module's
-pages live in `modules/<X>/web` and are compiled in. The repo root is one npm workspace with one lockfile.
+Running by hand, and every other procedure, is in **[docs/MANUAL.md](docs/MANUAL.md)**.
 
 ```bash
-npm ci                      # once, at the repo root
+export PLAT_URL=http://localhost:5100 PLAT_KEY=<operator key>
+plat status
+plat directory users add carol --name "Carol Shaw" --mail carol@example.com --ou corp/sales
+plat office leave request carol --from 2027-01-11 --to 2027-01-13 --kind holiday
+plat telesales leads next --agent carol
+plat pingpong players rally carol --hits 21
+plat mcp                                          # the same business as MCP tools over stdio (as a user, not the operator)
 
-# Development: the Vite dev server proxies /api to the host
-dotnet run --project src/Platform.AppHost              # Aspire starts Postgres, the host and the "web" resource
-PLAT_URL=http://localhost:5100 npm run dev             # or only Vite, against a host you started yourself
-
-# Production: build into the host's wwwroot, then run the host; it serves the app at /
-npm run build
-dotnet run --project src/Platform.Host
-
-npm test                    # vitest
-npx tsc --noEmit            # type check
-scripts/screenshots.sh      # build, start a host, seed with plat, capture docs/screenshots in a Playwright container
+PLAT_URL=postgres://localhost:5432 plat status    # no host at all: every module runs inside plat
 ```
 
-Sign in with the operator key (`Platform__ApiKey`). The dev proxy reads the host's address from Aspire
-(`services__host__http__0`), or from `PLAT_URL`, and rewrites `Origin` so that cookie sign-in works through it.
-`src/Platform.Host/wwwroot` is build output and is not committed. The font is Schibsted Grotesk under the SIL Open Font
-License (`src/Platform.Web/src/fonts/OFL.txt`).
+## See it
+
+| | |
+|---|---|
+| [docs/TOUR-ALL.md](docs/TOUR-ALL.md) | A recorded run of every door against Postgres in Production, including kill -9 and a database restart. |
+| [docs/screenshots](docs/screenshots) | The real pages, light and dark. `all-*` shows the four modules together. |
+| [docs/BENCH.md](docs/BENCH.md) | Benchmarks, scalar against SIMD. |
+| [docs/COMPLEXITY.md](docs/COMPLEXITY.md) | Cyclomatic complexity of every project, written by a test. |
+| [docs/MANUAL.md](docs/MANUAL.md) | The operation and maintenance manual: limits, tasks, fault isolation, servicing. |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/services](docs/services), [docs/council](docs/council) | Why it is built this way, and the reviews that shaped it. |
+
+## Check it
+
+```bash
+dotnet build Platform.slnx -c Release
+scripts/tour-all.sh          # Postgres in Docker, the host in Production, plat, MCP, LDAP, psql
+scripts/smoke-compose.sh     # the Compose stack behind Caddy: HTTP/3, restart, backup and restore
+npm test && npx tsc --noEmit
+```
+
+The test suites are xunit v3 executables; chapter 60 of the manual lists them and what each proves.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `src/PingPong.Contracts` | HTTP DTOs and routes. No packages. |
-| `src/PingPong.Domain` | Grains and their stored state. Never references Contracts. |
-| `src/PingPong.Host` | The one process: Orleans silo + HTTP API + startup guard. |
-| `src/PingPong.Cli` | `pingpong` CLI. HTTP only. |
-| `src/PingPong.Migrate` | One-shot migrate step for `db/migrations/*.sql`. |
-| `src/PingPong.ServiceDefaults` | OpenTelemetry, health checks, resilience. |
-| `src/PingPong.AppHost` | Aspire 17 AppHost (dev and publish only). |
-| `tests/PingPong.Tests` | Grain, API, startup guard and architecture tests. |
-| `deploy/compose` | Compose files from `aspire publish`, committed without secrets. |
-| `deploy/backup` | `backup.sh` and `restore.sh` for the Compose stack. |
-| `scripts` | Smoke tests CI runs against real Postgres and the Compose stack. |
+| `modules/<X>/<X>.Core` | Records, rules, decisions, operations. Pure: no clock, no randomness, no I/O. |
+| `modules/<X>/<X>.Postgres` | The module's store. |
+| `modules/<X>/<X>.Module` | HTTP endpoints and wiring. |
+| `modules/<X>/<X>.Mcp` | MCP tools and the A2UI surface. |
+| `modules/<X>/cli`, `modules/<X>/web` | The module's `plat` commands and web pages. |
+| `modules/<X>/db/migrations` | SQL, applied in order by `Platform.Migrate`. |
+| `src/Platform.Host` | The one process: Orleans silo, HTTP API, `/mcp`, the web app. `Wiring/` is where modules meet. |
+| `src/Platform.Cli` | `plat`, Native AOT. |
+| `src/Platform.Migrate` | Creates every database and role, applies migrations, sets grants. |
+| `src/Platform.Web` | The switchboard and the shared UI kit. |
+| `src/Platform.AppHost` | Aspire 17 (development and `aspire publish` only). |
+| `deploy/compose`, `deploy/caddy`, `deploy/backup` | Production: Compose, the HTTP/3 edge, backup and restore. |
 
-## The plan in one minute
-
-- **One repo per product.** Parts are swappable because of contracts and dependency rules, not separate repos or submodules.
-- **Day one is 4 projects:** `Contracts` (HTTP DTOs, no packages), `Domain` (grains), `Host` (silo + HTTP API, one process), `Cli` (HTTP only), plus one test project.
-- **Every CLI or MCP server talks to the HTTP API**, never to Orleans directly. Each part owns its own command group.
-- **Aspire is a dev and publish tool**, not a production supervisor. Deploy from committed Docker Compose files.
-- **One live writer, one place.** Failover is a manual, rehearsed cold standby.
-- **Target .NET 10 LTS.** Orleans 10.4.2, Aspire 17.0.1, ConsoleAppFramework 5.8.1.
-
-Each decision in the plan is marked **UNIVERSAL** (every project) or **PROJECT** (with the trigger for adding it), with rejected alternatives and known weak spots.
+The font is Schibsted Grotesk under the SIL Open Font License (`src/Platform.Web/src/fonts/OFL.txt`).

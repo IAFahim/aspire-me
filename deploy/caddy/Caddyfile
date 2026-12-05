@@ -1,0 +1,13 @@
+{
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+{$PLAT_SITE:localhost}:{$PLAT_TLS_PORT:443} {
+	{$PLAT_TLS:}
+	encode zstd gzip
+	reverse_proxy {$PLAT_UPSTREAM:127.0.0.1:5100} {
+		flush_interval -1
+	}
+}

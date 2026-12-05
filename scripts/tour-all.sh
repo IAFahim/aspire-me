@@ -97,7 +97,7 @@ run "plat office leave request grace --from 2027-01-11 --to 2027-01-13 --kind ho
 LEAVE=$(op office leave list --status pending --json | jq -r '.items[0].id')
 run "plat office leave approve <id>" op office leave approve "$LEAVE"
 run "plat office leave approve <id>   # a second decision" op office leave approve "$LEAVE"
-run "plat office out --week 2027-01-11" op office leave out --week 2027-01-11
+run "plat office leave out --week 2027-01-11" op office leave out --week 2027-01-11
 run "plat office assets add LT-001" op office assets add LT-001
 run "plat office assets assign LT-001 carol" op office assets assign LT-001 carol
 run "plat office assets assign LT-001 ada   # already out" op office assets assign LT-001 ada
