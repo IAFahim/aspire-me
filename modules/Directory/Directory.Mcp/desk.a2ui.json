@@ -13,7 +13,7 @@
       "components": [
         { "id": "root", "component": "Card", "child": "desk" },
         { "id": "desk", "component": "Column", "children": ["title", "who", "steps", "usable"] },
-        { "id": "title", "component": "Text", "text": "What this desk shows", "variant": "h3" },
+        { "id": "title", "component": "Text", "text": "What this desk shows" },
         { "id": "who", "component": "Row", "children": ["computer", "user"], "justify": "spaceBetween" },
         { "id": "computer", "component": "Text", "text": { "@path": "/computer" } },
         { "id": "user", "component": "Text", "text": { "@path": "/user" } },
