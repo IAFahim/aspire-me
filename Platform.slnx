@@ -14,6 +14,7 @@
   </Folder>
   <Folder Name="/modules/" />
   <Folder Name="/modules/Directory/">
+    <Project Path="modules/Directory/bench/Directory.Bench/Directory.Bench.csproj" />
     <Project Path="modules/Directory/Directory.Core/Directory.Core.csproj" />
     <Project Path="modules/Directory/Directory.Mcp/Directory.Mcp.csproj" />
     <Project Path="modules/Directory/Directory.Module/Directory.Module.csproj" />

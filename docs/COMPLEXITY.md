@@ -6,6 +6,7 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 
 | Project | Members | Mean | Max | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Directory.Bench | 9 | 1.22 | 3 | 8 | 0 | 1 | 0 | 0 | 0 |
 | Directory.Cli | 76 | 1.33 | 6 | 57 | 16 | 2 | 0 | 0 | 1 |
 | Directory.Core | 262 | 1.66 | 4 | 145 | 71 | 35 | 11 | 0 | 0 |
 | Directory.Mcp | 11 | 1.00 | 1 | 11 | 0 | 0 | 0 | 0 | 0 |
@@ -40,7 +41,7 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 | Telesales.Module | 8 | 1.38 | 2 | 5 | 3 | 0 | 0 | 0 | 0 |
 | Telesales.Postgres | 33 | 1.30 | 2 | 23 | 10 | 0 | 0 | 0 | 0 |
 
-| All | 1358 | 1.57 | 6 |
+| All | 1367 | 1.57 | 6 |
 
 Highest members:
 
