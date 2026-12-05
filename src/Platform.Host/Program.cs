@@ -20,7 +20,6 @@ ModuleHostExtensions.CheckSelection(app.Configuration, app.Services.GetServices<
 app.UseExceptionHandler();
 app.UseSecurityHeaders();
 app.UseStaticFiles();
-// Routing after static files: the web app's "{**path}" fallback would otherwise match every file first, and files would never be served.
 app.UseRouting();
 app.UseMcpOriginGuard();
 app.UseAuthentication();
