@@ -20,7 +20,10 @@
   --color-muted: #4f5a52;
   --color-edge: #707a72;
   --color-danger: #b42318;
+}
 
+/* static: lamps are used as var(--color-lamp-<module>) from TypeScript, which Tailwind cannot see, so always emit them. */
+@theme static {
   --color-lamp-directory: #0a6b66;
   --color-lamp-office: #85570a;
   --color-lamp-telesales: #ad1f4d;

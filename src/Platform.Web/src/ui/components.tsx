@@ -100,12 +100,14 @@ export function ConfirmButton({
   confirm,
   onConfirm,
   busy = false,
+  note = "This cannot be undone.",
 }: {
   label: string;
   question: string;
   confirm: string;
   onConfirm: () => void;
   busy?: boolean;
+  note?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -130,7 +132,7 @@ export function ConfirmButton({
         <p id={titleId} className="font-semibold">
           {question}
         </p>
-        <p className="mt-2 text-sm text-muted">This cannot be undone.</p>
+        <p className="mt-2 text-sm text-muted">{note}</p>
         <div className="mt-6 flex justify-end gap-2">
           <button type="button" className="btn btn-quiet" onClick={close} autoFocus>
             Keep it
