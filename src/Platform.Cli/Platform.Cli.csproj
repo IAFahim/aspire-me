@@ -29,5 +29,8 @@
     <ProjectReference Include="..\..\modules\Office\Office.Core\Office.Core.csproj" />
     <ProjectReference Include="..\..\modules\Office\Office.Postgres\Office.Postgres.csproj" />
     <ProjectReference Include="..\..\modules\Office\Office.Mcp\Office.Mcp.csproj" />
+    <ProjectReference Include="..\..\modules\Telesales\Telesales.Core\Telesales.Core.csproj" />
+    <ProjectReference Include="..\..\modules\Telesales\Telesales.Postgres\Telesales.Postgres.csproj" />
+    <ProjectReference Include="..\..\modules\Telesales\Telesales.Mcp\Telesales.Mcp.csproj" />
   </ItemGroup>
 </Project>

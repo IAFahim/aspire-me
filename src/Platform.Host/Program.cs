@@ -3,6 +3,7 @@ using Office.Module;
 using PingPong.Module;
 using Platform.Host;
 using Platform.Modules;
+using Telesales.Module;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +16,7 @@ builder.AddPlatformMcp();
 builder.AddModule<PingPongModule, WebApplicationBuilder>();
 builder.AddModule<DirectoryModule, WebApplicationBuilder>();
 builder.AddModule<OfficeModule, WebApplicationBuilder>();
+builder.AddModule<TelesalesModule, WebApplicationBuilder>();
 
 var app = builder.Build();
 ModuleHostExtensions.CheckSelection(app.Configuration, app.Services.GetServices<KnownModule>().Select(m => m.Name));
@@ -33,6 +35,7 @@ var api = app.MapPlatformApi();
 api.MapModule<PingPongModule>();
 api.MapModule<DirectoryModule>();
 api.MapModule<OfficeModule>();
+api.MapModule<TelesalesModule>();
 
 app.MapPlatformMcp();
 app.MapWebApp();

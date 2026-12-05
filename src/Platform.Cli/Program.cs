@@ -3,11 +3,13 @@ using Directory.Cli;
 using Office.Cli;
 using PingPong.Cli;
 using Platform.Cli;
+using Telesales.Cli;
 
 var services = CliServices.Create(CliSettings.FromEnvironment())
     .Module<PingPongCli>()
     .Module<DirectoryCli>()
-    .Module<OfficeCli>();
+    .Module<OfficeCli>()
+    .Module<TelesalesCli>();
 
 ConsoleApp.ServiceProvider = services;
 ConsoleApp.LogError = message => Console.Error.WriteLine(message);

@@ -13,6 +13,7 @@
     <ProjectReference Include="..\..\modules\PingPong\PingPong.Module\PingPong.Module.csproj" />
     <ProjectReference Include="..\..\modules\Directory\Directory.Module\Directory.Module.csproj" />
     <ProjectReference Include="..\..\modules\Office\Office.Module\Office.Module.csproj" />
+    <ProjectReference Include="..\..\modules\Telesales\Telesales.Module\Telesales.Module.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Platform.Tests" />

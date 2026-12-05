@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Telesales.Core\Telesales.Core.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform.Sql\Platform.Sql.csproj" />
+  </ItemGroup>
+</Project>
