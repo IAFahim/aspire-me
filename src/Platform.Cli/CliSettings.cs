@@ -69,6 +69,8 @@ public sealed class CliServices(CliSettings settings) : IServiceProvider
 
     public T Get<T>() where T : class => (T)GetService(typeof(T))!;
 
+    public Npgsql.NpgsqlDataSource Source(string database) => Sources.Open(settings.Connection(database));
+
     public object? GetService(Type type)
     {
         if (made.TryGetValue(type, out var value))

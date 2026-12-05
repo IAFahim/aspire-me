@@ -43,7 +43,7 @@ public static class ModuleDatabase
                 $"(host and port) and {SecretKey}, and run Platform.Migrate first. Under Aspire both are set for you.");
 
         builder.CheckModuleLogin(database, connectionString);
-        builder.Services.AddSingleton(_ => create(NpgsqlDataSource.Create(connectionString)));
+        builder.Services.AddSingleton(_ => create(Sources.Open(connectionString)));
         return builder;
     }
     public static IHostApplicationBuilder CheckModuleLogin(this IHostApplicationBuilder builder, string database, string connectionString)
