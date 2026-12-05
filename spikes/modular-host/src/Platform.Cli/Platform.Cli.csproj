@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- One CLI for every module. Each module owns its command source under modules/<X>/cli/; it is compiled in here,
+       because ConsoleAppFramework cannot register command classes from another assembly (CAF014). References only
+       *.Contracts: no module implementation, no Orleans, HTTP only. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>plat</AssemblyName>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\modules\*\cli\**\*.cs" LinkBase="Modules" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="ConsoleAppFramework">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\modules\Shop\Shop.Contracts\Shop.Contracts.csproj" />
+    <ProjectReference Include="..\..\modules\Office\Office.Contracts\Office.Contracts.csproj" />
+  </ItemGroup>
+</Project>

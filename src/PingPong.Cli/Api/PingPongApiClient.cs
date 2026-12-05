@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using PingPong.Contracts;
 
 namespace PingPong.Cli.Api;
@@ -10,14 +11,14 @@ public sealed class PingPongApiClient(HttpClient http, string? adminKey = null)
 {
     public async Task<PongResponse> PingAsync(string player, string? message, CancellationToken ct = default)
     {
-        using var response = await http.PostAsJsonAsync(Routes.Ping(player), new PingRequest(message), ct);
-        return await ReadAsync<PongResponse>(response, ct);
+        using var response = await http.PostAsJsonAsync(Routes.Ping(player), new PingRequest(message), ContractsJson.Default.PingRequest, ct);
+        return await ReadAsync(response, ContractsJson.Default.PongResponse, ct);
     }
 
     public async Task<RallyResponse> RallyAsync(string player, int hits, CancellationToken ct = default)
     {
-        using var response = await http.PostAsJsonAsync(Routes.Rally(player), new RallyRequest(hits), ct);
-        return await ReadAsync<RallyResponse>(response, ct);
+        using var response = await http.PostAsJsonAsync(Routes.Rally(player), new RallyRequest(hits), ContractsJson.Default.RallyRequest, ct);
+        return await ReadAsync(response, ContractsJson.Default.RallyResponse, ct);
     }
 
     /// <summary>Returns null when the player has never pinged.</summary>
@@ -29,13 +30,13 @@ public sealed class PingPongApiClient(HttpClient http, string? adminKey = null)
             return null;
         }
 
-        return await ReadAsync<PlayerResponse>(response, ct);
+        return await ReadAsync(response, ContractsJson.Default.PlayerResponse, ct);
     }
 
     public async Task<LeaderboardResponse> LeaderboardAsync(int top, CancellationToken ct = default)
     {
         using var response = await http.GetAsync($"{Routes.Players}?top={top}", ct);
-        return await ReadAsync<LeaderboardResponse>(response, ct);
+        return await ReadAsync(response, ContractsJson.Default.LeaderboardResponse, ct);
     }
 
     public async Task ResetPlayerAsync(string player, CancellationToken ct = default)
@@ -48,14 +49,14 @@ public sealed class PingPongApiClient(HttpClient http, string? adminKey = null)
     {
         using var request = AdminRequest(HttpMethod.Get, Routes.OpsInfo);
         using var response = await http.SendAsync(request, ct);
-        return await ReadAsync<ServerInfoResponse>(response, ct);
+        return await ReadAsync(response, ContractsJson.Default.ServerInfoResponse, ct);
     }
 
     public async Task<ResetAllResponse> ResetAllAsync(CancellationToken ct = default)
     {
         using var request = AdminRequest(HttpMethod.Post, Routes.OpsResetAll);
         using var response = await http.SendAsync(request, ct);
-        return await ReadAsync<ResetAllResponse>(response, ct);
+        return await ReadAsync(response, ContractsJson.Default.ResetAllResponse, ct);
     }
 
     private HttpRequestMessage AdminRequest(HttpMethod method, string route)
@@ -69,10 +70,10 @@ public sealed class PingPongApiClient(HttpClient http, string? adminKey = null)
         return request;
     }
 
-    private static async Task<T> ReadAsync<T>(HttpResponseMessage response, CancellationToken ct)
+    private static async Task<T> ReadAsync<T>(HttpResponseMessage response, JsonTypeInfo<T> typeInfo, CancellationToken ct)
     {
         await EnsureSuccessAsync(response, ct);
-        return await response.Content.ReadFromJsonAsync<T>(ct)
+        return await response.Content.ReadFromJsonAsync(typeInfo, ct)
                ?? throw new ApiException(response.StatusCode, "The API returned an empty body.");
     }
 

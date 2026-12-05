@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- May reference Shop.Contracts (the facade), never Shop.Module. The compiler enforces it: there is no reference. -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- Endpoints are mapped in this library, so the Request Delegate Generator must run here, not only in the host. -->
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Platform.Modules\Platform.Modules.csproj" />
+    <ProjectReference Include="..\Office.Contracts\Office.Contracts.csproj" />
+    <ProjectReference Include="..\..\Shop\Shop.Contracts\Shop.Contracts.csproj" />
+  </ItemGroup>
+</Project>

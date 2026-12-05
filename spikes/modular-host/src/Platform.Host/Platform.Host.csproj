@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Composition root. This spike has no Orleans module, so the whole host publishes as Native AOT. A real platform
+       host that loads an Orleans module runs under JIT (Orleans 10.4 is not AOT ready); the modules stay the same. -->
+  <PropertyGroup>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Platform.Modules\Platform.Modules.csproj" />
+    <ProjectReference Include="..\..\modules\Shop\Shop.Module\Shop.Module.csproj" />
+    <ProjectReference Include="..\..\modules\Office\Office.Module\Office.Module.csproj" />
+  </ItemGroup>
+</Project>

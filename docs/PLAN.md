@@ -2,6 +2,8 @@
 
 Status: phases 0 to 3 are built and verified as the **PingPong** reference app (section 13), 2026-12-05. Every "unverified" item from the first draft has been spiked; the results are written into the sections below and marked **Verified 2026-12-05**. Decided 2026-12-04 after a two-round debate between three reviewers (a pragmatist, an architect and a skeptic), each attacking the others' proposals.
 
+**Many services (decided 2026-12-05):** Dev's services (PingPong, a shop, office management and more) become **modules of one platform monorepo**, run by one host per machine. Those rules are in [ARCHITECTURE.md](ARCHITECTURE.md) (record: [council/DEBATE.md](council/DEBATE.md), [adr/0001](adr/0001-many-services-one-platform.md)). This plan stays the rulebook for the inside of one module; where the two disagree, ARCHITECTURE.md wins. Sections changed by that decision say so.
+
 This repo is meant to be the **foundation every future project starts from**. So each decision below is tagged:
 
 - **UNIVERSAL**: do this in every project.
@@ -76,6 +78,8 @@ Why exactly these four (this was the hardest-fought point):
 
 ## 3. Repos: one repo per product
 
+**Changed 2026-12-05 (ARCHITECTURE.md section 2):** for Dev's own services the unit is the **module**, not the repo: all of them live in one platform monorepo, and a module moves to its own repo only on a concrete trigger (an outside consumer, a real customer or licence, another language, or its own process whose cadence has hurt the others). The rule below now applies to *unrelated* products.
+
 **UNIVERSAL**: one repo per product. "Swap in and out" comes from the contract boundaries above (HTTP API + OpenAPI, Contracts, dependency rules). A new front end talks to the API; a new back end implements the same API. Neither needs a separate repo.
 
 **PROJECT**: move a part into its own repo only when it gets its own release cadence, its own language, or an outside consumer. Do it with `git subtree split` (keeps history), and publish Contracts as a versioned NuGet package.
@@ -90,7 +94,8 @@ The owner's two wishes conflict: "the Orleans part has its own CLI folder" vs "C
 
 **UNIVERSAL**
 - Every CLI and every MCP server is an **HTTP client of the API**. None is an Orleans client. An Orleans-client CLI would need the membership database credentials and network reach to silo gateway ports on every machine it runs from, would have to match grain builds exactly, and would skip the API's auth.
-- **Each part owns its own commands** in its own folder (`Commands/Users`, `Commands/Shop`, `Commands/Ops`), mounted as a command group (`users ...`, `ops ...`) in one executable. Ops commands go through admin endpoints behind an admin key.
+- **Each part owns its own commands** in its own folder (`Commands/Users`, `Commands/Shop`, `Commands/Ops`), mounted as a command group (`users ...`, `ops ...`) in one executable. **With many modules (2026-12-05):** the command files live in the module (`modules/<X>/cli/`) and the one platform CLI compiles them in with `<Compile Include="..\..\modules\*\cli\**\*.cs" />`. Verified under Native AOT in `spikes/modular-host` (this meets CAF014, below).
+- **The CLI publishes as Native AOT** (done 2026-12-05): it needs source-generated JSON (`ContractsJson` in Contracts) because reflection JSON is trimmed away. Before that fix the publish failed with six IL2026/IL3050 errors. CI's `native-aot` job keeps it clean. Ops commands go through admin endpoints behind an admin key.
 - **One executable per audience / credential set**, not one per component. Decoupling comes from what a CLI depends on, not from how many binaries exist.
 - **Never wrap tools that exist**: `psql`, `pg_dump`, `dotnet ef`, `aspire`.
 - `aspire resource <resource> <command> --arg value` (custom `WithCommand` commands) is for **dev chores only** (seed, reset). It only works against a running AppHost.
@@ -113,6 +118,8 @@ The owner's two wishes conflict: "the Orleans part has its own CLI folder" vs "C
 - **Verified 2026-12-05: Orleans 10.4.2 does not create its ADO.NET tables.** A host pointed at an empty database aborts at startup with `42P01: relation "orleansquery" does not exist`. So the migrate step is mandatory, and copies the official scripts (`PostgreSQL-Main.sql`, `-Clustering.sql`, `-Persistence.sql` from the dotnet/orleans tag that matches the package version) unchanged as numbered migrations. They are not shipped inside the NuGet packages.
 - Migrate step design (decided 2026-12-05): apply `db/migrations/*.sql` in file-name order, each in its own transaction, recorded in a `schema_migrations` table, under a Postgres advisory lock so two concurrent runs never apply the same file twice (verified by running two at once). Retries the connection for 30 s because a database container reports "started" before it accepts connections.
 - **Grain storage serializer is set explicitly** (decided 2026-12-05) to the Orleans binary serializer (`OrleansGrainStorageSerializer`), because it honours the stable `[Id]`s on stored fields: renaming a property never breaks stored state. JSON (`UseSystemTextJsonGrainStorageSerializer`) would make rows readable in psql but ties stored data to property names.
+
+**Changed 2026-12-05 for many modules (ARCHITECTURE.md section 5):** one Postgres server per machine, **one database per module** (not a schema: the Orleans scripts use unqualified names), a `platform` database for Orleans clustering, one named grain storage provider per module, three roles per module from one provisioning script, `REVOKE CONNECT ... FROM PUBLIC`, migrations run after `SET ROLE <module>_owner`. Found 2026-12-05 and still to fix: the committed Compose file and CI connect as the `postgres` superuser; the stock `OrleansStorage` table has no unique key (two concurrent first writes leave two rows); changing `ServiceId` hides all stored state, so it is a frozen identifier, like `[GrainType]` names.
 
 **PROJECT**: a `<Product>.Db.Cli` only once the app has its own tables with migration and restore logic beyond a short script, and then with the guards above (refuses to restore while silos are active, never touches grain-state tables).
 
@@ -151,6 +158,8 @@ The owner's two wishes conflict: "the Orleans part has its own CLI folder" vs "C
 
 ## 7. Making it a reusable foundation
 
+**Changed 2026-12-05:** Dev's own services do not copy the template; they are modules in the platform monorepo (ARCHITECTURE.md). A `dotnet new` **module** template comes at module #4. The repo template below is for unrelated products.
+
 **UNIVERSAL**: the foundation is a **real, building, CI-tested repo** (this one), marked as a GitHub template, with this plan as its rulebook. Never a shared "Common" NuGet framework that every project depends on: one change there would ripple into every project.
 
 **PROJECT**: add `.template.config/template.json` (so `dotnet new` renames namespaces for you) when the second real project starts. Use a unique `sourceName` token so it doesn't rewrite unrelated words, and add a CI job that instantiates the template and builds the result.
@@ -176,7 +185,7 @@ The owner's two wishes conflict: "the Orleans part has its own CLI folder" vs "C
 | 1 | CLI: `users create/get/list/remove` over HTTP, base URL from an environment variable. | CLI works against a local host. |
 | 2 | AppHost (Aspire 17 style) + Postgres container. ADO.NET clustering and storage, explicit storage serializer, migrate step. Startup guard. Dev `WithCommand` buttons (seed, reset). | Data survives restarts; dashboard shows traces. |
 | 3 | Deploy to one machine from committed Compose files. TLS reverse proxy. Scheduled `pg_dump` + one real restore. | Deploy = pull + `compose up -d`; restore drill done. |
-| 4 | Real domain (shop grains). OpenAPI published. MCP server if wanted. | |
+| 4 | **Changed 2026-12-05:** restructure into the platform layout with PingPong as the first module, then add Shop through the checklist in ARCHITECTURE.md section 10 (order of work: ARCHITECTURE.md section 13). OpenAPI and MCP when their triggers fire. | Old players read back after the move; `BUDGET.md` filled. |
 | 5 (optional) | Manual cold standby on the second machine + written failover drill (including the stale membership row). | Drill run once end to end. |
 
 ---
@@ -200,6 +209,11 @@ The owner's two wishes conflict: "the Orleans part has its own CLI folder" vs "C
 | Running the AppHost in production | Not its job; publish Compose output instead. |
 | Event sourcing by default | Only when history is a real requirement. |
 | Automatic home/VPS failover | Split brain or forced silo eviction during a partition (see section 6). |
+| Repo, CLI, database server or Orleans cluster per service (2026-12-05) | A 1 GB machine fits one silo; N pipelines and upgrade PRs for one person; contract changes fail at run time. See ARCHITECTURE.md and council/DEBATE.md. |
+| Schema per module in one database (2026-12-05) | Orleans scripts use unqualified names; no per-module restore. |
+| Cross-module grain calls (2026-12-05) | Ties every consumer to Orleans and to the other module's internals; blocks extraction and AOT. |
+| Orleans silo as Native AOT (2026-12-05) | Not supported by Orleans 10.4; an AOT build of this host crashed at startup (`FileNotFoundException: Orleans.Reminders`). |
+| A message broker, MassTransit v9 or Wolverine now (2026-12-05) | No consumer yet; MassTransit v9 is commercial; Wolverine's AOT support is still landing. NATS JetStream only when two machines both process events. |
 
 ---
 
@@ -219,6 +233,7 @@ The owner's two wishes conflict: "the Orleans part has its own CLI folder" vs "C
 
 ## 12. Open decisions for the owner
 
+- **Platform and CLI names** (2026-12-05): the platform monorepo can stay `aspire-me` or be renamed; the one CLI is `plat` in the spike.
 - **Product name** for the `<Product>.*` prefix (not "Aspire" or "Orleans"). The reference app uses **PingPong**; a real product renames it (phase 7's `dotnet new` template will do this).
 - **Where it runs first**: VPS (recommended) or home behind a VPS proxy.
 - **Database**: Postgres on the same machine via Compose, or hosted (e.g. Neon). Either way, one source of truth. The committed Compose file implements the first; for a hosted database, drop the Postgres service and set the connection string.

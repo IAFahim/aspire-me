@@ -4,6 +4,8 @@ A reusable foundation for .NET projects built on Microsoft Orleans, with Aspire 
 
 **Status:** phases 0 to 3 of [docs/PLAN.md](docs/PLAN.md) are built and verified as **PingPong**, a deliberately tiny reference app: players ping, the server pongs and counts hits, a leaderboard ranks them. See [section 13 of the plan](docs/PLAN.md#13-reference-implementation-pingpong-phases-0-to-3) for what was run to verify it.
 
+**Many services:** how a shop, office software and more join PingPong (one platform monorepo of modules, a database per module, one Native AOT CLI) is decided in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), with the debate that produced it in [docs/council/DEBATE.md](docs/council/DEBATE.md) and a runnable proof in [spikes/modular-host](spikes/modular-host).
+
 ## Run it
 
 ```bash

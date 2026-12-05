@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Platform.Modules/Platform.Modules.csproj" />
+    <Project Path="src/Platform.Host/Platform.Host.csproj" />
+    <Project Path="src/Platform.Cli/Platform.Cli.csproj" />
+  </Folder>
+  <Folder Name="/modules/Shop/">
+    <Project Path="modules/Shop/Shop.Contracts/Shop.Contracts.csproj" />
+    <Project Path="modules/Shop/Shop.Module/Shop.Module.csproj" />
+  </Folder>
+  <Folder Name="/modules/Office/">
+    <Project Path="modules/Office/Office.Contracts/Office.Contracts.csproj" />
+    <Project Path="modules/Office/Office.Module/Office.Module.csproj" />
+  </Folder>
+</Solution>
