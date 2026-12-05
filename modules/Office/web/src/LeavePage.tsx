@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState, type FormEvent } from "react";
-import { AgentStrip, EmptyState, Field, Link, Loading, Notice, call, formatAgo, formatDate, plural, useAnnounce, useQuery, useSearchParam, useWiring } from "@plat/ui";
+import { AgentStrip, EmptyState, Field, Link, Loading, Notice, call, formatDate, plural, useAnnounce, useQuery, useSearchParam, useWiring } from "@plat/ui";
 import {
   addDays,
   agentOutPath,
@@ -7,6 +7,7 @@ import {
   daysLabel,
   decidePath,
   formatDays,
+  formatOn,
   formatWeekday,
   isDay,
   kindLabel,
@@ -60,13 +61,13 @@ function Decided({ leave }: { leave: Leave }) {
     <span>
       {statusLabel[leave.status]}
       {leave.decidedBy !== null && (
-        <span className="block text-sm text-muted">
+        <span className="block text-sm whitespace-nowrap text-muted">
           by <span className="font-mono">{leave.decidedBy}</span>
           {leave.decidedAt !== null && (
             <>
-              {" "}
+              {" · "}
               <time dateTime={leave.decidedAt} title={formatDate(leave.decidedAt)}>
-                {formatAgo(leave.decidedAt)}
+                {formatOn(leave.decidedAt)}
               </time>
             </>
           )}
@@ -95,15 +96,15 @@ function OutPanel({ week, setWeek, agent, setAgent }: { week: string | null; set
           {formatWeekday(data.week)} to {formatWeekday(data.until)}
         </p>
       )}
-      <div className="mb-4 flex flex-wrap gap-1">
-        <button type="button" className="btn btn-quiet py-1 text-sm" disabled={data === undefined} onClick={() => data !== undefined && setWeek(addDays(data.week, -7))}>
-          Previous week
+      <div role="group" aria-label="Pick a week" className="mb-4 flex flex-wrap gap-1">
+        <button type="button" className="btn btn-quiet px-2.5 py-1 text-sm" disabled={data === undefined} aria-label="Previous week" onClick={() => data !== undefined && setWeek(addDays(data.week, -7))}>
+          ← Previous
         </button>
-        <button type="button" className="btn btn-quiet py-1 text-sm" disabled={thisWeek} onClick={() => setWeek(null)}>
+        <button type="button" className="btn btn-quiet px-2.5 py-1 text-sm" disabled={thisWeek} onClick={() => setWeek(null)}>
           This week
         </button>
-        <button type="button" className="btn btn-quiet py-1 text-sm" disabled={data === undefined} onClick={() => data !== undefined && setWeek(addDays(data.week, 7))}>
-          Next week
+        <button type="button" className="btn btn-quiet px-2.5 py-1 text-sm" disabled={data === undefined} aria-label="Next week" onClick={() => data !== undefined && setWeek(addDays(data.week, 7))}>
+          Next →
         </button>
       </div>
       {out.error !== undefined ? (
@@ -159,17 +160,23 @@ export function LeavePage() {
   const [deciding, setDeciding] = useState<string | undefined>(undefined);
   const [refused, setRefused] = useState<Record<string, string>>({});
 
+  const peopleLoaded = people.data !== undefined;
+  const mePerson = me.account !== undefined && names.has(me.account);
   useEffect(() => {
-    if (form.account === "" && me.account !== undefined) setForm((f) => (f.account === "" ? { ...f, account: me.account ?? "" } : f));
-  }, [me.account, form.account]);
+    // Default to your own account; an admin who is not a person in the office picks someone instead.
+    if (me.account === undefined || (admin && !peopleLoaded) || (admin && !mePerson)) return;
+    setForm((f) => (f.account === "" ? { ...f, account: me.account ?? "" } : f));
+  }, [me.account, admin, peopleLoaded, mePerson]);
 
-  const rows = leaves.data?.items ?? [];
+  const listed = leaves.data?.items ?? [];
+  const rows = [...listed.filter((l) => l.status === "pending"), ...listed.filter((l) => l.status !== "pending")];
   const firstPending = rows.find((l) => l.status === "pending")?.id;
   useWiring(leaveWiring(status, week, { ...form, note: form.note?.trim() === "" ? null : form.note }, firstPending));
 
   const request = async (event: FormEvent) => {
     event.preventDefault();
     const missing: Record<string, string> = {};
+    if (form.account === "") missing["account"] = "Pick who the leave is for.";
     if (form.from === "") missing["from"] = "Pick the first day of leave.";
     if (form.to === "") missing["to"] = "Pick the last day of leave.";
     if (Object.keys(missing).length > 0) {
@@ -210,12 +217,12 @@ export function LeavePage() {
   };
 
   const pendingCount = rows.filter((l) => l.status === "pending").length;
-  const columns = approver ? 5 : 4;
+  const columns = 4;
 
   return (
     <>
       <OfficeHeader title="Leave" />
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <section aria-labelledby="leave-title">
           <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
             <h2 id="leave-title" className="text-lg font-semibold">
@@ -235,26 +242,21 @@ export function LeavePage() {
           ) : (
             <div className="card overflow-x-auto">
               <table className="w-full text-left">
-                <caption className="sr-only">Leave requests{status === null ? "" : `, ${status}`}, oldest first</caption>
+                <caption className="sr-only">Leave requests{status === null ? ", pending first" : `, ${status}`}, oldest first</caption>
                 <thead className="border-b border-edge/40 text-sm text-muted">
                   <tr>
-                    <th scope="col" className="px-4 py-2 font-medium">
+                    <th scope="col" className="px-3 py-2 font-medium">
                       Person
                     </th>
-                    <th scope="col" className="px-4 py-2 font-medium">
+                    <th scope="col" className="px-3 py-2 font-medium">
                       Days
                     </th>
-                    <th scope="col" className="px-4 py-2 font-medium">
+                    <th scope="col" className="px-3 py-2 font-medium">
                       Kind
                     </th>
-                    <th scope="col" className="px-4 py-2 font-medium">
+                    <th scope="col" className="px-3 py-2 font-medium">
                       Status
                     </th>
-                    {approver && (
-                      <th scope="col" className="px-4 py-2 font-medium">
-                        <span className="sr-only">Decide</span>
-                      </th>
-                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -265,55 +267,51 @@ export function LeavePage() {
                     return (
                       <Fragment key={l.id}>
                         <tr className={`align-top ${error === undefined ? "border-b border-edge/20 last:border-0" : ""}`}>
-                          <td className="px-4 py-2">
+                          <td className="px-3 py-2 whitespace-nowrap">
                             <Link href={personPage(l.account)} className="font-medium underline-offset-2 hover:underline">
                               {who}
                             </Link>
                             <span className="block font-mono text-xs text-muted">{l.account}</span>
                           </td>
-                          <td className="px-4 py-2 tabular-nums">
-                            {formatDays(l.from, l.to)}
+                          <td className="px-3 py-2 tabular-nums">
+                            <span className="whitespace-nowrap">{formatDays(l.from, l.to)}</span>
                             <span className="block text-sm text-muted">
                               {daysLabel(l.from, l.to)}
                               {l.note !== null && <> · {l.note}</>}
                             </span>
                           </td>
-                          <td className="px-4 py-2">{kindLabel[l.kind] ?? l.kind}</td>
-                          <td className="px-4 py-2">
+                          <td className="px-3 py-2">{kindLabel[l.kind] ?? l.kind}</td>
+                          <td className="px-3 py-2">
                             <Decided leave={l} />
+                            {approver && l.status === "pending" && (
+                              <span className="mt-1.5 flex gap-1">
+                                <button
+                                  type="button"
+                                  className="btn px-2.5 py-1 text-sm"
+                                  disabled={deciding !== undefined}
+                                  aria-label={`Approve leave for ${who}`}
+                                  aria-describedby={error === undefined ? undefined : errorId}
+                                  onClick={() => void decide(l, "approve")}
+                                >
+                                  {deciding === l.id ? "Deciding…" : "Approve"}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-quiet px-2.5 py-1 text-sm"
+                                  disabled={deciding !== undefined}
+                                  aria-label={`Decline leave for ${who}`}
+                                  aria-describedby={error === undefined ? undefined : errorId}
+                                  onClick={() => void decide(l, "decline")}
+                                >
+                                  Decline
+                                </button>
+                              </span>
+                            )}
                           </td>
-                          {approver && (
-                            <td className="px-4 py-2 text-right whitespace-nowrap">
-                              {l.status === "pending" && (
-                                <span className="inline-flex gap-1">
-                                  <button
-                                    type="button"
-                                    className="btn py-1 text-sm"
-                                    disabled={deciding !== undefined}
-                                    aria-label={`Approve leave for ${who}`}
-                                    aria-describedby={error === undefined ? undefined : errorId}
-                                    onClick={() => void decide(l, "approve")}
-                                  >
-                                    {deciding === l.id ? "…" : "Approve"}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="btn btn-quiet py-1 text-sm"
-                                    disabled={deciding !== undefined}
-                                    aria-label={`Decline leave for ${who}`}
-                                    aria-describedby={error === undefined ? undefined : errorId}
-                                    onClick={() => void decide(l, "decline")}
-                                  >
-                                    Decline
-                                  </button>
-                                </span>
-                              )}
-                            </td>
-                          )}
                         </tr>
                         {error !== undefined && (
                           <tr className="border-b border-edge/20 last:border-0">
-                            <td colSpan={columns} className="px-4 pb-3">
+                            <td colSpan={columns} className="px-3 pb-3">
                               <p id={errorId} role="alert" className="text-sm text-danger">
                                 {error}
                               </p>
@@ -343,7 +341,8 @@ export function LeavePage() {
               {result !== undefined && <p className="text-sm">{result}</p>}
               <FormProblem text={outcome.form} />
               {admin ? (
-                <SelectField label="Person" name="account" value={form.account} onChange={(e) => setForm({ ...form, account: e.target.value })} error={outcome.fields["account"]} hint="As office.admin you may ask for someone else.">
+                <SelectField label="Person" name="account" value={form.account} onChange={(e) => { const value = e.target.value; setForm((f) => ({ ...f, account: value })); }} error={outcome.fields["account"]} hint="As office.admin you may ask for someone else.">
+                  <option value="">Pick a person…</option>
                   {form.account !== "" && !names.has(form.account) && <option value={form.account}>{form.account}</option>}
                   {(people.data?.items ?? []).map((p) => (
                     <option key={p.account} value={p.account}>
@@ -358,19 +357,19 @@ export function LeavePage() {
                   {outcome.fields["account"] !== undefined && <p className="mt-1 text-sm text-danger">{outcome.fields["account"]}</p>}
                 </div>
               )}
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-                <Field label="First day" name="from" type="date" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} error={outcome.fields["from"]} />
-                <Field label="Last day" name="to" type="date" value={form.to} min={form.from === "" ? undefined : form.from} onChange={(e) => setForm({ ...form, to: e.target.value })} error={outcome.fields["to"]} hint="Both days are included." />
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+                <Field label="First day" name="from" type="date" value={form.from} onChange={(e) => { const value = e.target.value; setForm((f) => ({ ...f, from: value })); }} error={outcome.fields["from"]} />
+                <Field label="Last day" name="to" type="date" value={form.to} min={form.from === "" ? undefined : form.from} onChange={(e) => { const value = e.target.value; setForm((f) => ({ ...f, to: value })); }} error={outcome.fields["to"]} hint="Both days are included." />
               </div>
-              <SelectField label="Kind" name="kind" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as LeaveKind })} error={outcome.fields["kind"]}>
+              <SelectField label="Kind" name="kind" value={form.kind} onChange={(e) => { const value = e.target.value as LeaveKind; setForm((f) => ({ ...f, kind: value })); }} error={outcome.fields["kind"]}>
                 {leaveKinds.map((k) => (
                   <option key={k} value={k}>
                     {kindLabel[k]}
                   </option>
                 ))}
               </SelectField>
-              <Field label="Note" name="note" autoComplete="off" value={form.note ?? ""} onChange={(e) => setForm({ ...form, note: e.target.value })} error={outcome.fields["note"]} hint="Optional, up to 200 characters." />
-              <button className="btn" disabled={busy || form.account === ""}>
+              <Field label="Note" name="note" autoComplete="off" value={form.note ?? ""} onChange={(e) => { const value = e.target.value; setForm((f) => ({ ...f, note: value })); }} error={outcome.fields["note"]} hint="Optional, up to 200 characters." />
+              <button className="btn" disabled={busy || (!admin && form.account === "")}>
                 {busy ? "Asking…" : "Ask for leave"}
               </button>
             </form>

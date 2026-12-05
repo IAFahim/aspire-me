@@ -180,7 +180,7 @@ export function AssetsPage() {
   return (
     <>
       <OfficeHeader title="Assets" />
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <section aria-labelledby="assets-title">
           <h2 id="assets-title" className="mb-3 text-lg font-semibold">
             Laptops and phones
@@ -251,6 +251,7 @@ export function AssetsPage() {
                             </button>
                           )}
                           {admin && a.holder !== null && (
+                            <span className="contents [&>button]:py-1 [&>button]:text-sm">
                             <ConfirmButton
                               label="Return"
                               question={`Take ${a.tag} back from ${nameOf(a.holder)}?`}
@@ -258,6 +259,7 @@ export function AssetsPage() {
                               busy={busy === `return:${a.tag}`}
                               onConfirm={() => void giveBack(a)}
                             />
+                            </span>
                           )}
                           <button
                             type="button"
@@ -274,6 +276,11 @@ export function AssetsPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+          {historyParam !== null && (
+            <div className="mt-6">
+              <HistoryPanel tag={historyParam} nameOf={nameOf} onClose={() => setHistory(null)} />
             </div>
           )}
         </section>
@@ -310,8 +317,6 @@ export function AssetsPage() {
             </section>
           )}
 
-          {historyParam !== null && <HistoryPanel tag={historyParam} nameOf={nameOf} onClose={() => setHistory(null)} />}
-
           <section aria-labelledby="add-asset-title" className="card p-5">
             <form onSubmit={(e) => void add(e)} noValidate className="space-y-4">
               <h2 id="add-asset-title" className="font-semibold">
@@ -324,8 +329,8 @@ export function AssetsPage() {
               ) : (
                 <>
                   <FormProblem text={added.form} />
-                  <Field label="Tag" name="tag" mono autoComplete="off" value={form.tag} onChange={(e) => setForm({ ...form, tag: e.target.value })} error={added.fields["tag"]} hint="Letters, digits, '-', '_' or '.', up to 32." />
-                  <SelectField label="Kind" name="kind" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as AssetKind })} error={added.fields["kind"]}>
+                  <Field label="Tag" name="tag" mono autoComplete="off" value={form.tag} onChange={(e) => { const value = e.target.value; setForm((f) => ({ ...f, tag: value })); }} error={added.fields["tag"]} hint="Letters, digits, '-', '_' or '.', up to 32." />
+                  <SelectField label="Kind" name="kind" value={form.kind} onChange={(e) => { const value = e.target.value as AssetKind; setForm((f) => ({ ...f, kind: value })); }} error={added.fields["kind"]}>
                     {assetKinds.map((k) => (
                       <option key={k} value={k}>
                         {kindLabel[k]}

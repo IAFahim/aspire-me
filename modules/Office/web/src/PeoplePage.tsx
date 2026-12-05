@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
+
+type Editable = "displayName" | "team" | "email";
 import { EmptyState, Field, Link, Loading, Notice, call, useAnnounce, useQuery, useSearchParam, useWiring } from "@plat/ui";
 import {
   clear,
@@ -39,18 +41,19 @@ export function PeoplePage() {
   const target = changing === null ? undefined : all?.items.find((p) => p.account === changing);
 
   const [form, setForm] = useState<NewPerson>(blank);
-  const [edit, setEdit] = useState<NewPerson>(blank);
+  const [draft, setDraft] = useState<{ account: string; fields: Partial<Record<Editable, string>> }>({ account: "", fields: {} });
   const [outcome, setOutcome] = useState<Outcome>(clear);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | undefined>(undefined);
 
-  useEffect(() => {
-    setOutcome(clear);
-    if (target !== undefined) setEdit({ account: target.account, displayName: target.displayName, team: target.team, email: target.email });
-    // Load the person into the form when the one being changed changes, not on every refetch.
-  }, [target?.account]);
+  useEffect(() => setOutcome(clear), [changing]);
 
-  const change = target === undefined ? null : { account: target.account, body: changeOf(target, edit) };
+  const typed = target !== undefined && draft.account === target.account ? draft.fields : {};
+  const edit = { displayName: typed.displayName ?? target?.displayName ?? "", team: typed.team ?? target?.team ?? "", email: typed.email ?? target?.email ?? "" };
+  const type = (field: Editable, value: string) =>
+    setDraft((d) => ({ account: target?.account ?? "", fields: { ...(d.account === target?.account ? d.fields : {}), [field]: value } }));
+
+  const change = target === undefined ? null : { account: target.account, body: changeOf(target, { account: target.account, ...edit }) };
   useWiring(peopleWiring(team, form, change));
 
   const add = async (event: FormEvent) => {
@@ -82,6 +85,7 @@ export function PeoplePage() {
       setResult(text);
       announce(text);
       setChanging(null);
+      setDraft({ account: "", fields: {} });
       shown.refetch();
     } catch (error) {
       setOutcome(outcomeOf(error, ["displayName", "team", "email"]));
@@ -95,7 +99,7 @@ export function PeoplePage() {
   return (
     <>
       <OfficeHeader title="People" />
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <section aria-labelledby="people-title">
           <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
             <h2 id="people-title" className="text-lg font-semibold">
@@ -197,9 +201,9 @@ export function PeoplePage() {
                 The account <code className="font-mono text-xs">{target.account}</code> never changes.
               </p>
               <FormProblem text={outcome.form} />
-              <Field label="Display name" name="displayName" autoComplete="off" value={edit.displayName} onChange={(e) => setEdit({ ...edit, displayName: e.target.value })} error={outcome.fields["displayName"]} />
-              <Field label="Team" name="team" autoComplete="off" value={edit.team} onChange={(e) => setEdit({ ...edit, team: e.target.value })} error={outcome.fields["team"]} />
-              <Field label="Email" name="email" type="email" autoComplete="off" value={edit.email} onChange={(e) => setEdit({ ...edit, email: e.target.value })} error={outcome.fields["email"]} />
+              <Field label="Display name" name="displayName" autoComplete="off" value={edit.displayName} onChange={(e) => type("displayName", e.target.value)} error={outcome.fields["displayName"]} />
+              <Field label="Team" name="team" autoComplete="off" value={edit.team} onChange={(e) => type("team", e.target.value)} error={outcome.fields["team"]} />
+              <Field label="Email" name="email" type="email" autoComplete="off" value={edit.email} onChange={(e) => type("email", e.target.value)} error={outcome.fields["email"]} />
               <div className="flex gap-2">
                 <button className="btn" disabled={busy}>
                   {busy ? "Saving…" : "Save changes"}
@@ -228,14 +232,14 @@ export function PeoplePage() {
                     mono
                     autoComplete="off"
                     value={form.account}
-                    onChange={(e) => setForm({ ...form, account: e.target.value })}
+                    onChange={(e) => { const value = e.target.value; setForm((f) => ({ ...f, account: value })); }}
                     error={outcome.fields["account"]}
                     hint="Letters, digits, '-', '_' or '.'. It never changes."
                   />
-                  <Field label="Display name" name="displayName" autoComplete="off" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} error={outcome.fields["displayName"]} />
+                  <Field label="Display name" name="displayName" autoComplete="off" value={form.displayName} onChange={(e) => { const value = e.target.value; setForm((f) => ({ ...f, displayName: value })); }} error={outcome.fields["displayName"]} />
                   {teams.length > 0 ? (
                     <>
-                      <Field label="Team" name="team" autoComplete="off" list="office-teams" value={form.team} onChange={(e) => setForm({ ...form, team: e.target.value })} error={outcome.fields["team"]} hint="Pick a team or type a new one." />
+                      <Field label="Team" name="team" autoComplete="off" list="office-teams" value={form.team} onChange={(e) => { const value = e.target.value; setForm((f) => ({ ...f, team: value })); }} error={outcome.fields["team"]} hint="Pick a team or type a new one." />
                       <datalist id="office-teams">
                         {teams.map((t) => (
                           <option key={t} value={t} />
@@ -243,9 +247,9 @@ export function PeoplePage() {
                       </datalist>
                     </>
                   ) : (
-                    <Field label="Team" name="team" autoComplete="off" value={form.team} onChange={(e) => setForm({ ...form, team: e.target.value })} error={outcome.fields["team"]} />
+                    <Field label="Team" name="team" autoComplete="off" value={form.team} onChange={(e) => { const value = e.target.value; setForm((f) => ({ ...f, team: value })); }} error={outcome.fields["team"]} />
                   )}
-                  <Field label="Email" name="email" type="email" autoComplete="off" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={outcome.fields["email"]} />
+                  <Field label="Email" name="email" type="email" autoComplete="off" value={form.email} onChange={(e) => { const value = e.target.value; setForm((f) => ({ ...f, email: value })); }} error={outcome.fields["email"]} />
                   <button className="btn" disabled={busy}>
                     {busy ? "Adding…" : "Add person"}
                   </button>

@@ -71,6 +71,24 @@ MCP: `office_people`, `office_person`, `office_person_add`, `office_person_chang
 
 Change hints: `office/people/<account>`, `office/leave/<account>`, `office/assets/<tag>` after each write.
 
+## Web pages
+
+`modules/Office/web` is a workspace package (`@plat/office-web`); its `src/manifest.tsx` is found by the shell at build
+time. State lives in the URL, so every view can be linked.
+
+| Page | Path | What it does |
+|---|---|---|
+| People | `/office`, `?team=`, `?change=account` | List with a team filter; add a person and change one (office.admin). Each name links to its page. |
+| Person | `/office/people/{account}` | Details, their leave (newest first), the assets they hold. |
+| Leave | `/office/leave`, `?status=`, `?week=`, `?a2ui=1` | Ask for leave (your own; admins may pick someone), requests with pending first, approve and decline (office.approver; a 409 shows under its row), who is out that week, and the agent view of `a2ui://office/out-this-week`. |
+| Assets | `/office/assets`, `?assign=tag`, `?history=tag` | List, add, assign, return behind a confirm dialog, history per asset. |
+
+The rail's lamp counts pending leave requests (`GET /api/office/leave?status=pending`, refetched on the `leave` topic).
+Every page fills the wiring strip with its `plat office ...` commands, HTTP calls and the `office.*` tables. Problems
+from the API land beside their fields. Tests: `npm test` (`modules/Office/web/src/*.test.ts*`). Screenshots:
+`scripts/screenshots-office.sh` seeds an in-memory host on port 5211 with `plat` and writes
+`docs/screenshots/office-*.png`.
+
 ## Out this week
 
 The store narrows approved leave to the week with an index; `Week.Out` then decides with the `Overlap` scan, so the
