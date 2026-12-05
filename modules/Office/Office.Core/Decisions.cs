@@ -36,6 +36,9 @@ public static class PersonFile
 
     public static Error Missing(string account) => Errors.NotFound("account", "No person with the account " + account + ".");
 
+    public static bool Complete(Person person) =>
+        Rules.Account(person.Account) is null && Rules.DisplayName(person.DisplayName) is null && Rules.Team(person.Team) is null && Rules.Email(person.Email) is null;
+
     public static Error Taken(string account) => Errors.Conflict("account", "taken", "The account " + account + " already has a person.");
 
     static string[] Words(string text) => text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

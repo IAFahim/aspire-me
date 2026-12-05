@@ -24,8 +24,14 @@ public sealed class PlatHttp(HttpClient http)
 
     public async Task<Result<T>> Get<T>(string path, JsonTypeInfo<T> type, CancellationToken ct)
     {
-        using var response = await http.GetAsync(path, ct);
-        return await Read(response, type, ct);
+        using var first = await http.GetAsync(path, ct);
+        if (first.StatusCode != HttpStatusCode.ServiceUnavailable)
+        {
+            return await Read(first, type, ct);
+        }
+
+        using var second = await http.GetAsync(path, ct);
+        return await Read(second, type, ct);
     }
 
     public async Task<Result<T>> Post<TBody, T>(string path, TBody body, JsonTypeInfo<TBody> bodyType, JsonTypeInfo<T> type, CancellationToken ct)

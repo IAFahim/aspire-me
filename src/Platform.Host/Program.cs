@@ -11,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.Host.UseDefaultServiceProvider(o => { o.ValidateOnBuild = true; o.ValidateScopes = true; });
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<DatabaseHiccup>();
 builder.AddPlatformApi();
 builder.AddPlatformMcp();
 

@@ -132,7 +132,7 @@ public sealed class OfficeOps(IOfficeStore store, IClock clock, IIds ids, IChang
 
     async Task<Person?> Enrol(Person? person, CancellationToken ct)
     {
-        if (person is null)
+        if (person is null || !PersonFile.Complete(person))
         {
             return null;
         }

@@ -1,5 +1,6 @@
 using Platform.Core;
 using Platform.Mcp;
+using ModelContextProtocol.Server;
 using Platform.Modules;
 
 namespace Platform.Host;
@@ -11,8 +12,16 @@ internal static class Mcp
     public static WebApplicationBuilder AddPlatformMcp(this WebApplicationBuilder builder)
     {
         builder.Services.AddMcpServer().WithHttpTransport(o => o.Stateless = true).AddAuthorizationFilters()
-            .HideToolsByRole(context => context.User?.ToCaller() ?? new Caller("", [], false));
+            .HideTools(Sight);
         return builder;
+    }
+
+    static async ValueTask<Sight> Sight(MessageContext context, CancellationToken ct)
+    {
+        var caller = context.User?.ToCaller() ?? new Caller("", [], false);
+        return caller.IsOperator
+            ? Platform.Mcp.Sight.Everything(caller)
+            : new(caller, (await context.Services!.GetRequiredService<Lookup>().Apps(caller.Account, ct)).Modules);
     }
 
     public static WebApplication UseMcpOriginGuard(this WebApplication app)

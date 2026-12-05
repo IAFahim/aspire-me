@@ -19,7 +19,7 @@ internal sealed class DirectoryPeople(IDirectory directory) : IPeopleSource
 internal static class Translate
 {
     public static Person? Person(User user) =>
-        user.Enabled ? new Person(user.Id, user.Account, user.DisplayName, Team(user.Ou), user.Mail ?? "", user.CreatedAt) : null;
+        user is { Enabled: true, Mail: { Length: > 0 } mail } ? new Person(user.Id, user.Account, user.DisplayName, Team(user.Ou), mail, user.CreatedAt) : null;
 
     public static ImmutableArray<Person> People(ImmutableArray<User> users, string? team) =>
         [.. users.Select(Person).OfType<Person>().Where(p => team is null || p.Team == team)];

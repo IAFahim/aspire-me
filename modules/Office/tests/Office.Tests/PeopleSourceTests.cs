@@ -53,6 +53,16 @@ public sealed class PeopleSourceTests
     }
 
     [Fact]
+    public async Task A_person_from_elsewhere_that_office_could_not_hold_is_not_enrolled()
+    {
+        var store = new MemoryStore();
+        var ops = Ops(store, new Elsewhere(Zoe with { Email = "" }));
+        var result = await ops.RequestLeave(Caller.Operator, new NewLeave("zoe", Day, Day, LeaveKind.Sick, null), Local.Ct);
+        Assert.Equal("not_found", Assert.Single(result.Errors).Code);
+        Assert.Null(await store.FindPerson("zoe", Local.Ct));
+    }
+
+    [Fact]
     public void Merging_with_nobody_changes_nothing() =>
         Assert.Equal([Zoe], Roster.Merge([Zoe], []));
 }

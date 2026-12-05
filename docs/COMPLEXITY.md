@@ -13,7 +13,7 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 | Directory.Postgres | 74 | 1.38 | 3 | 50 | 20 | 4 | 0 | 0 | 0 |
 | Office.Bench | 6 | 1.00 | 1 | 6 | 0 | 0 | 0 | 0 | 0 |
 | Office.Cli | 41 | 1.12 | 2 | 36 | 5 | 0 | 0 | 0 | 0 |
-| Office.Core | 133 | 1.55 | 4 | 80 | 35 | 16 | 2 | 0 | 0 |
+| Office.Core | 134 | 1.57 | 4 | 80 | 34 | 17 | 3 | 0 | 0 |
 | Office.Mcp | 17 | 1.00 | 1 | 17 | 0 | 0 | 0 | 0 | 0 |
 | Office.Module | 28 | 1.71 | 4 | 14 | 10 | 2 | 2 | 0 | 0 |
 | Office.Postgres | 25 | 1.20 | 3 | 21 | 3 | 1 | 0 | 0 | 0 |
@@ -23,11 +23,11 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 | PingPong.Mcp | 6 | 1.00 | 1 | 6 | 0 | 0 | 0 | 0 | 0 |
 | PingPong.Module | 4 | 1.25 | 2 | 3 | 1 | 0 | 0 | 0 | 0 |
 | Platform.AppHost | 15 | 1.27 | 3 | 12 | 2 | 1 | 0 | 0 | 0 |
-| Platform.Cli | 75 | 1.87 | 5 | 37 | 19 | 13 | 4 | 2 | 0 |
+| Platform.Cli | 75 | 1.88 | 5 | 36 | 20 | 13 | 4 | 2 | 0 |
 | Platform.Core | 21 | 1.57 | 4 | 13 | 5 | 2 | 1 | 0 | 0 |
 | Platform.Data | 13 | 2.46 | 6 | 6 | 2 | 1 | 2 | 1 | 1 |
-| Platform.Host | 98 | 1.69 | 6 | 58 | 21 | 13 | 4 | 1 | 1 |
-| Platform.Mcp | 12 | 1.92 | 4 | 4 | 6 | 1 | 1 | 0 | 0 |
+| Platform.Host | 102 | 1.71 | 6 | 60 | 23 | 11 | 6 | 1 | 1 |
+| Platform.Mcp | 15 | 1.87 | 4 | 6 | 6 | 2 | 1 | 0 | 0 |
 | Platform.Migrate | 19 | 2.37 | 5 | 7 | 5 | 3 | 1 | 3 | 0 |
 | Platform.Modules | 28 | 1.64 | 4 | 15 | 9 | 3 | 1 | 0 | 0 |
 | Platform.Orleans | 7 | 3.14 | 5 | 0 | 3 | 1 | 2 | 1 | 0 |
@@ -40,7 +40,7 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 | Telesales.Module | 8 | 1.38 | 2 | 5 | 3 | 0 | 0 | 0 | 0 |
 | Telesales.Postgres | 33 | 1.30 | 2 | 23 | 10 | 0 | 0 | 0 | 0 |
 
-| All | 1350 | 1.56 | 6 |
+| All | 1358 | 1.57 | 6 |
 
 Highest members:
 
@@ -50,8 +50,8 @@ Highest members:
 - 6 `LeastPrivilegeCheck.StartAsync` src/Platform.Data/ModuleDatabase.cs:102
 - 6 `PlatformApi.Verify` src/Platform.Host/PlatformApi.cs:88
 - 5 `LdapServer.Closed` modules/Directory/Directory.Module/Ldap/LdapServer.cs:77
-- 5 `PlatHttp.FaultOf` src/Platform.Cli/PlatHttp.cs:78
-- 5 `Problems.Code` src/Platform.Cli/PlatHttp.cs:122
+- 5 `PlatHttp.FaultOf` src/Platform.Cli/PlatHttp.cs:84
+- 5 `Problems.Code` src/Platform.Cli/PlatHttp.cs:128
 - 5 `DatabaseLogin.Describe` src/Platform.Data/ModuleDatabase.cs:84
 - 5 `PlatformApi.AddPlatformApi` src/Platform.Host/PlatformApi.cs:25
 - 5 `MigrationSet.IsDatabaseName` src/Platform.Migrate/MigrationSet.cs:24

@@ -89,7 +89,7 @@ public sealed class PlatformCommands(CliServices services)
     public async Task<int> Mcp(CancellationToken cancellationToken = default)
     {
         var remote = await RemoteCaller(cancellationToken);
-        if (remote is { IsOperator: true })
+        if (remote is { Caller.IsOperator: true })
         {
             Console.Error.WriteLine("error: plat mcp takes a user or agent token (plat login, plat token new), never the operator key.");
             return Output.NotAllowed;
@@ -99,13 +99,14 @@ public sealed class PlatformCommands(CliServices services)
         builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
         builder.Services.AddSingleton(services.Get<ICallerSource>());
         var mcp = builder.Services.AddMcpServer(o => o.ServerInfo = new() { Name = "plat", Version = "1.0" }).WithStdioServerTransport();
-        mcp.HideToolsByRole(_ => remote ?? services.Get<ICallerSource>().Current);
+        var sight = remote ?? Sight.Everything(services.Get<ICallerSource>().Current);
+        mcp.HideTools((_, _) => ValueTask.FromResult(sight));
         services.Tools.ForEach(add => add(mcp, services));
         await builder.Build().RunAsync(cancellationToken);
         return 0;
     }
 
-    async Task<Caller?> RemoteCaller(CancellationToken ct)
+    async Task<Sight?> RemoteCaller(CancellationToken ct)
     {
         if (services.Settings.IsLocal)
         {
@@ -113,7 +114,7 @@ public sealed class PlatformCommands(CliServices services)
         }
 
         var view = await services.Get<PlatHttp>().Get("/api/platform", CliJson.Default.PlatformView, ct);
-        return view.Ok ? new Caller(view.Value!.Me.Account, view.Value.Me.Roles, view.Value.Me.Operator) : null;
+        return view.Ok ? new Sight(new Caller(view.Value!.Me.Account, view.Value.Me.Roles, view.Value.Me.Operator), view.Value.Modules) : null;
     }
 
     static void Save(SignedIn signedIn)

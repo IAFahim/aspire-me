@@ -18,6 +18,9 @@ public sealed class OfficeWiringTests
     public void A_disabled_account_is_nobody_to_the_office() => Assert.Null(Translate.Person(Make("erin", "corp", enabled: false)));
 
     [Fact]
+    public void An_account_without_mail_is_nobody_to_the_office() => Assert.Null(Translate.Person(Make("dave", "corp", mail: null)));
+
+    [Fact]
     public void A_directory_user_keeps_account_name_id_and_mail()
     {
         var user = Make("carol", "corp/sales");
