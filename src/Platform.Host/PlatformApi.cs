@@ -66,7 +66,7 @@ internal static class PlatformApi
         api.MapGet("/events", Events);
         api.MapPost("/tokens", IssueToken);
         api.MapDelete("/tokens/{label}", RevokeToken);
-        app.MapFallback("/api/{**path}", () => TypedResults.Problem(title: "No such API route", statusCode: StatusCodes.Status404NotFound));
+        app.MapFallback("/api/{**path}", (HttpContext http) => TypedResults.Problem(title: "No such API route", statusCode: StatusCodes.Status404NotFound).ExecuteAsync(http));
         return api;
     }
 
