@@ -1,5 +1,11 @@
 <Project>
   <ItemGroup Condition="'$(PlatformCore)' == 'true'">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)eng/core/CodeMetricsConfig.txt" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PlatformCore)' != 'true' and !$(MSBuildProjectDirectory.Contains('tests')) and !$(MSBuildProjectDirectory.Contains('spikes'))">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)eng/CodeMetricsConfig.txt" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PlatformCore)' == 'true'">
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)eng/BannedSymbols.txt" />
   </ItemGroup>

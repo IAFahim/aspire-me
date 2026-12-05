@@ -387,3 +387,12 @@ dotnet_naming_style.s_camelcase.required_suffix =
 dotnet_naming_style.s_camelcase.word_separator = 
 dotnet_naming_style.s_camelcase.capitalization = camel_case
 
+
+[*.cs]
+dotnet_diagnostic.CA1502.severity = error
+
+[{tests,spikes}/**.cs]
+dotnet_diagnostic.CA1502.severity = none
+
+[modules/*/tests/**.cs]
+dotnet_diagnostic.CA1502.severity = none
