@@ -1,0 +1,92 @@
+# Directory
+
+The platform's own directory: OUs, users, security groups, computers and a small Group Policy,
+shaped like Active Directory so the words and the DNs look familiar (`CN=alice,OU=sales,OU=corp,DC=plat,DC=local`).
+It is the platform's identity provider: people sign in with a directory account and password, and
+their roles and visible modules come from the groups and policies here.
+
+## What it is not
+
+This is **not a domain controller**. It speaks no Kerberos, no NTLM, no SMB/NETLOGON, no DNS and no
+replication. **A Windows PC cannot join it** and Windows cannot log on against it: "join" and "logon"
+here are the platform's own HTTP calls, made by an agent or by `plat`. If you need a real Active
+Directory domain controller on Linux, use **Samba AD DC**.
+
+## Objects
+
+| object | key | notes |
+|---|---|---|
+| OU | path, `corp/sales` | a tree under the domain root `""`; the DN is a pure function of the path |
+| user | account (sAMAccountName) | immutable, lower case, at most 20 characters; the key other modules use |
+| group | name | security groups; members are users or groups; nesting is transitive and cycles are refused |
+| computer | name, `PC-042` | joined by an admin, gets a one-time machine secret (only its SHA-256 is stored) |
+| policy | name | min password length, screen lock minutes, USB storage, wallpaper (https), `apps` |
+
+Roles: a group grants roles (`pingpong.admin`, `directory.admin`). A user holds every role granted
+by every group reached through membership, transitively, matched by group id, never by name.
+
+Effective policy: policies are linked to OUs. For a user or computer, each setting comes from the
+nearest OU on its path that sets it (deeper wins; at one OU, the earliest link wins), and the answer
+says which policy and OU it came from. The `apps` setting (`*` or a list of modules) decides which
+modules the platform shows. The **desk** of a user at a PC is the funnel: installed modules, then
+what the computer's policy allows, then what the user's policy allows, each step with its source.
+
+## Security
+
+- Passwords: PBKDF2-SHA256, 600,000 iterations, 16-byte salt, 32-byte hash. Hashing runs outside
+  Core, at most two at once, and never while a pooled connection is held.
+- Lockout: 5 failures within 15 minutes of the first locks the account for 15 minutes, then it
+  expires. The count and the lock are one atomic `UPDATE`.
+- Every failed sign-in looks the same: bad password, unknown account (a dummy PBKDF2 runs),
+  locked and disabled all give the same 401 body. Failed logons give the same 403.
+- Agent tokens and machine secrets are stored only as SHA-256 digests.
+- Audit: sign-ins, logons, joins, tokens and every change go to `audit.events`. The app login
+  `directory_app` may INSERT and SELECT there and nothing else (tested).
+- Writes need `directory.admin` (or the operator key). Reads are open to anyone signed in.
+  Agents get read tools only; nothing over MCP changes who someone is or what they may do.
+- Membership, grant, OU and policy writes drop the platform's identity cache tag, so a change
+  counts on the next request.
+
+## Doors
+
+HTTP, under `/api/directory`:
+
+| route | what |
+|---|---|
+| `GET /ous`, `POST /ous`, `DELETE /ous?path=` | OUs |
+| `GET /users?ou=`, `GET /users/{account}`, `POST /users` | users |
+| `PUT /users/{account}/password`, `POST /users/{account}/enable\|disable\|unlock` | user changes |
+| `GET /groups`, `GET /groups/{name}`, `POST /groups` | groups |
+| `POST /groups/{name}/members`, `DELETE /groups/{name}/members/{kind}/{member}` | membership |
+| `POST\|DELETE /groups/{name}/roles/{role}` | role grants |
+| `GET /computers`, `GET /computers/{name}`, `POST /computers` (join) | computers |
+| `POST /logon` | computer + secret + account + password (anonymous, rate limited) |
+| `GET /policies`, `PUT /policies/{name}`, `POST\|DELETE /policies/{name}/links?ou=` | policies |
+| `GET /effective/{kind}/{name}` | effective policy with sources |
+| `GET /desk/{computer}/{user}` | the desk funnel |
+| `GET /agent/desk?computer=&user=` | the desk as A2UI messages |
+| `GET /audit?limit=` | audit log (admins) |
+| `GET /export` | the whole tree as LDIF |
+
+CLI: `plat directory ous|users|groups|computers|policies ...`, `plat directory desk PC-042 alice`,
+`plat directory join PC-042 --ou corp/it`, `plat directory logon PC-042 alice`,
+`plat directory export`, `plat directory audit`. Most take `--json`. With
+`PLAT_URL=postgres://host:port` and `PLATFORM_DB_SECRET`, `plat` works straight on the database as
+operator, with no host.
+
+MCP (read only, all four hints set): `directory_ous`, `directory_users`, `directory_user`,
+`directory_groups`, `directory_group`, `directory_computers`, `directory_policies`,
+`directory_effective`, `directory_desk` (with the A2UI surface `a2ui://directory/desk`) and
+`directory_audit` (only shown to `directory.admin`).
+
+## Layout
+
+- `Directory.Core`: records, rules, membership, policy merge, lockout, desk, LDIF. Pure: no clock,
+  no randomness, no I/O; time, ids and salts come in as parameters.
+- `Directory.Postgres`: the store, PBKDF2 and secrets.
+- `Directory.Mcp`: the read tools and the desk surface.
+- `Directory.Module`: HTTP endpoints, the identity provider and agent tokens for the host.
+- `cli`: the `plat directory` commands and the HTTP client.
+- `db/migrations`: the schema.
+
+See `TOUR.md` for a recorded run against Postgres in Production.

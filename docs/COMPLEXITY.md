@@ -6,7 +6,7 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 
 | Project | Members | Mean | Max | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Directory.Cli | 74 | 1.32 | 6 | 57 | 14 | 1 | 1 | 0 | 1 |
+| Directory.Cli | 76 | 1.33 | 6 | 57 | 16 | 2 | 0 | 0 | 1 |
 | Directory.Core | 231 | 1.64 | 4 | 128 | 67 | 28 | 8 | 0 | 0 |
 | Directory.Mcp | 11 | 1.00 | 1 | 11 | 0 | 0 | 0 | 0 | 0 |
 | Directory.Module | 19 | 1.37 | 3 | 13 | 5 | 1 | 0 | 0 | 0 |
@@ -17,7 +17,7 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 | PingPong.Mcp | 6 | 1.00 | 1 | 6 | 0 | 0 | 0 | 0 | 0 |
 | PingPong.Module | 4 | 1.25 | 2 | 3 | 1 | 0 | 0 | 0 | 0 |
 | Platform.AppHost | 15 | 1.27 | 3 | 12 | 2 | 1 | 0 | 0 | 0 |
-| Platform.Cli | 75 | 1.85 | 5 | 37 | 20 | 12 | 4 | 2 | 0 |
+| Platform.Cli | 75 | 1.87 | 5 | 37 | 19 | 13 | 4 | 2 | 0 |
 | Platform.Core | 21 | 1.57 | 4 | 13 | 5 | 2 | 1 | 0 | 0 |
 | Platform.Data | 13 | 2.46 | 6 | 6 | 2 | 1 | 2 | 1 | 1 |
 | Platform.Host | 85 | 1.72 | 6 | 50 | 18 | 11 | 4 | 1 | 1 |
@@ -28,11 +28,11 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 | Platform.ServiceDefaults | 4 | 1.50 | 3 | 3 | 0 | 1 | 0 | 0 | 0 |
 | Platform.Sql | 6 | 1.50 | 3 | 4 | 1 | 1 | 0 | 0 | 0 |
 
-| All | 793 | 1.58 | 6 |
+| All | 795 | 1.58 | 6 |
 
 Highest members:
 
-- 6 `Show.Parts` modules/Directory/cli/Show.cs:53
+- 6 `Show.Parts` modules/Directory/cli/Show.cs:57
 - 6 `LeastPrivilegeCheck.StartAsync` src/Platform.Data/ModuleDatabase.cs:102
 - 6 `PlatformApi.Verify` src/Platform.Host/PlatformApi.cs:85
 - 5 `PlatHttp.FaultOf` src/Platform.Cli/PlatHttp.cs:78

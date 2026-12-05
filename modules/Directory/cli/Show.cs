@@ -43,9 +43,13 @@ internal static class Show
     public static void Logon(Logon logon)
     {
         Output.Fields(("logon", logon.Account + " at " + logon.Computer), ("dn", logon.Dn), ("groups", Join(logon.Groups)), ("roles", Join(logon.Roles)),
-            ("apps", Join(logon.Apps)), ("screen lock", logon.ComputerPolicy.ScreenLockMinutes?.Value + " min"), ("usb storage", logon.ComputerPolicy.UsbStorage?.Value.ToString()),
+            ("apps", Join(logon.Apps)), ("screen lock", Minutes(logon.ComputerPolicy.ScreenLockMinutes)), ("usb storage", Usb(logon.ComputerPolicy.UsbStorage)),
             ("wallpaper", logon.UserPolicy.Wallpaper?.Value));
     }
+
+    static string Minutes(Sourced<int>? minutes) => minutes is null ? "(not set)" : minutes.Value + " min";
+
+    static string Usb(Sourced<bool>? usb) => usb is null ? "(not set)" : usb.Value ? "allow" : "deny";
 
     static IReadOnlyList<string?> Row<T>(string name, Sourced<T>? setting, Func<T, string> show) =>
         setting is null ? [name, "(not set)", ""] : [name, show(setting.Value), Policies.Source(setting)];
