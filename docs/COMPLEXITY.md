@@ -20,7 +20,7 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 | Platform.Cli | 75 | 1.87 | 5 | 37 | 19 | 13 | 4 | 2 | 0 |
 | Platform.Core | 21 | 1.57 | 4 | 13 | 5 | 2 | 1 | 0 | 0 |
 | Platform.Data | 13 | 2.46 | 6 | 6 | 2 | 1 | 2 | 1 | 1 |
-| Platform.Host | 86 | 1.72 | 6 | 51 | 17 | 12 | 4 | 1 | 1 |
+| Platform.Host | 87 | 1.71 | 6 | 52 | 17 | 12 | 4 | 1 | 1 |
 | Platform.Mcp | 12 | 1.92 | 4 | 4 | 6 | 1 | 1 | 0 | 0 |
 | Platform.Migrate | 19 | 2.37 | 5 | 7 | 5 | 3 | 1 | 3 | 0 |
 | Platform.Modules | 28 | 1.64 | 4 | 15 | 9 | 3 | 1 | 0 | 0 |
@@ -28,7 +28,7 @@ Limit: 4 in a .Core project, 6 everywhere else. Tests are not measured.
 | Platform.ServiceDefaults | 4 | 1.50 | 3 | 3 | 0 | 1 | 0 | 0 | 0 |
 | Platform.Sql | 6 | 1.50 | 3 | 4 | 1 | 1 | 0 | 0 | 0 |
 
-| All | 864 | 1.63 | 6 |
+| All | 865 | 1.63 | 6 |
 
 Highest members:
 
