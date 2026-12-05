@@ -13,6 +13,14 @@
     <Project Path="src/Platform.Sql/Platform.Sql.csproj" />
   </Folder>
   <Folder Name="/modules/" />
+  <Folder Name="/modules/Office/">
+    <Project Path="modules/Office/Office.Core/Office.Core.csproj" />
+    <Project Path="modules/Office/Office.Postgres/Office.Postgres.csproj" />
+    <Project Path="modules/Office/Office.Mcp/Office.Mcp.csproj" />
+    <Project Path="modules/Office/Office.Module/Office.Module.csproj" />
+    <Project Path="modules/Office/tests/Office.Tests/Office.Tests.csproj" />
+    <Project Path="modules/Office/bench/Office.Bench/Office.Bench.csproj" />
+  </Folder>
   <Folder Name="/modules/PingPong/">
     <Project Path="modules/PingPong/PingPong.Core/PingPong.Core.csproj" />
     <Project Path="modules/PingPong/PingPong.Grains/PingPong.Grains.csproj" />

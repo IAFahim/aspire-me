@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Platform.Modules\Platform.Modules.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform.Data\Platform.Data.csproj" />
+    <ProjectReference Include="..\Office.Core\Office.Core.csproj" />
+    <ProjectReference Include="..\Office.Postgres\Office.Postgres.csproj" />
+    <ProjectReference Include="..\Office.Mcp\Office.Mcp.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Office.Tests" />
+  </ItemGroup>
+</Project>
