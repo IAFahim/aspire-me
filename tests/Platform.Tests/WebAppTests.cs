@@ -1,4 +1,6 @@
 using System.Net;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Platform.Tests;
 
@@ -37,6 +39,26 @@ public sealed class WebAppTests(TestHost host) : IClassFixture<TestHost>
     {
         var response = await host.CreateClient().GetAsync("/assets/missing.js", Ct);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_static_file_that_exists_is_served()
+    {
+        var root = host.Services.GetRequiredService<IWebHostEnvironment>().WebRootPath;
+        Assert.SkipWhen(root is null || !System.IO.Directory.Exists(root), "No wwwroot: the web app is not built.");
+        var name = "test-" + Guid.NewGuid().ToString("N") + ".txt";
+        var file = Path.Combine(root!, name);
+        await File.WriteAllTextAsync(file, "served", Ct);
+        try
+        {
+            var response = await host.CreateClient().GetAsync("/" + name, Ct);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("served", await response.Content.ReadAsStringAsync(Ct));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 
     [Fact]
