@@ -1,0 +1,31 @@
+[
+  {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "out-this-week",
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+    }
+  },
+  {
+    "version": "1.0",
+    "updateComponents": {
+      "surfaceId": "out-this-week",
+      "components": [
+        { "id": "root", "component": "Card", "child": "week" },
+        { "id": "week", "component": "Column", "children": ["title", "span", "rows"] },
+        { "id": "title", "component": "Text", "text": "Out this week" },
+        { "id": "span", "component": "Row", "children": ["from", "until"], "justify": "start" },
+        { "id": "from", "component": "Text", "text": { "@path": "/week" }, "variant": "caption" },
+        { "id": "until", "component": "Text", "text": { "@path": "/until" }, "variant": "caption" },
+        { "id": "rows", "component": "List", "children": { "path": "/people", "componentId": "row" } },
+        { "id": "row", "component": "Row", "children": ["initials", "name", "days", "kind"], "justify": "spaceBetween" },
+        { "id": "initials", "component": "Text", "text": { "@path": "initials" } },
+        { "id": "name", "component": "Text", "text": { "@path": "displayName" } },
+        { "id": "days", "component": "Row", "children": ["first", "last"] },
+        { "id": "first", "component": "Text", "text": { "@path": "from" }, "variant": "caption" },
+        { "id": "last", "component": "Text", "text": { "@path": "to" }, "variant": "caption" },
+        { "id": "kind", "component": "Text", "text": { "@path": "kind" }, "variant": "caption" }
+      ]
+    }
+  }
+]

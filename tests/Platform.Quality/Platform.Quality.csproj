@@ -10,6 +10,7 @@
     <ProjectReference Include="..\..\src\Platform.Core\Platform.Core.csproj" />
     <ProjectReference Include="..\..\modules\PingPong\PingPong.Core\PingPong.Core.csproj" />
     <ProjectReference Include="..\..\modules\Directory\Directory.Core\Directory.Core.csproj" />
+    <ProjectReference Include="..\..\modules\Office\Office.Core\Office.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

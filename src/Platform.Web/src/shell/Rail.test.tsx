@@ -23,10 +23,14 @@ describe("the rail of jacks", () => {
   });
 
   test("running modules come before hidden ones, and hidden modules without pages still show", () => {
-    const jacks = jacksOf(compiledModules, ["pingpong"], [{ module: "office", reason: "Not in your apps.", source: "OU=Sales" }]);
+    const jacks = jacksOf(compiledModules, ["pingpong"], [
+      { module: "zeta", reason: "Not built.", source: "Platform:Modules" },
+      { module: "office", reason: "Not in your apps.", source: "OU=Sales" },
+    ]);
     expect(jacks.map((j) => [j.name, j.hidden === undefined, j.manifest !== undefined])).toEqual([
       ["pingpong", true, true],
-      ["office", false, false],
+      ["office", false, true],
+      ["zeta", false, false],
     ]);
   });
 });

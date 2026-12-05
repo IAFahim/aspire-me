@@ -26,5 +26,8 @@
     <ProjectReference Include="..\..\modules\Directory\Directory.Core\Directory.Core.csproj" />
     <ProjectReference Include="..\..\modules\Directory\Directory.Postgres\Directory.Postgres.csproj" />
     <ProjectReference Include="..\..\modules\Directory\Directory.Mcp\Directory.Mcp.csproj" />
+    <ProjectReference Include="..\..\modules\Office\Office.Core\Office.Core.csproj" />
+    <ProjectReference Include="..\..\modules\Office\Office.Postgres\Office.Postgres.csproj" />
+    <ProjectReference Include="..\..\modules\Office\Office.Mcp\Office.Mcp.csproj" />
   </ItemGroup>
 </Project>
