@@ -1,0 +1,8 @@
+{
+  "name": "@plat/directory-web",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./manifest": "./src/manifest.tsx"
+  }
+}
