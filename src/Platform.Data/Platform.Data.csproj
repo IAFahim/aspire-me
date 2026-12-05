@@ -1,12 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- How a module reaches its own database: derived login, pool caps, least-privilege check. Shared because three
-       modules use Npgsql directly (rule of two met). Not in the kernel: the kernel stays package-free. -->
   <PropertyGroup>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Npgsql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Platform.Sql\Platform.Sql.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Platform.Tests" />

@@ -1,40 +1,123 @@
+using Platform.Core;
+using Platform.Sql;
+
 namespace Platform.Cli;
 
-public sealed record CliSettings(Uri ApiUrl, string? Key)
+public sealed record CliSettings(Uri Url, string? Token, string? DbSecret)
 {
     public const string UrlVariable = "PLAT_URL";
     public const string KeyVariable = "PLAT_KEY";
-    public static readonly Uri DefaultApiUrl = new("http://localhost:5100");
+    public const string TokenVariable = "PLAT_TOKEN";
+    public static readonly Uri DefaultUrl = new("http://localhost:5100");
 
-    public static CliSettings FromEnvironment()
+    public bool IsLocal => Url.Scheme is "postgres" or "postgresql";
+
+    public string Server => Logins.FromUrl(Url);
+
+    public static CliSettings FromEnvironment() => new(
+        Env(UrlVariable) is { } url ? new Uri(url, UriKind.Absolute) : DefaultUrl,
+        Env(KeyVariable) ?? Env(TokenVariable) ?? SessionFile.Read(),
+        Env(Logins.SecretKey));
+
+    public string Connection(string database) =>
+        Logins.AppConnectionString(Server, DbSecret ?? throw new InvalidOperationException("Set " + Logins.SecretKey + " to use a postgres:// PLAT_URL."), database);
+
+    static string? Env(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value.Trim() : null;
+}
+
+public static class SessionFile
+{
+    public static string Path => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "plat", "session");
+
+    public static string? Read() => File.Exists(Path) ? File.ReadAllText(Path).Trim() : null;
+
+    public static void Write(string token)
     {
-        var url = Environment.GetEnvironmentVariable(UrlVariable);
-        var key = Environment.GetEnvironmentVariable(KeyVariable);
-        return new CliSettings(
-            string.IsNullOrWhiteSpace(url) ? DefaultApiUrl : new Uri(url, UriKind.Absolute),
-            string.IsNullOrWhiteSpace(key) ? null : key.Trim());
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
+        File.WriteAllText(Path, token);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(Path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+    }
+
+    public static bool Delete()
+    {
+        var existed = File.Exists(Path);
+        File.Delete(Path);
+        return existed;
     }
 }
 
-/// <summary>
-/// The CLI's whole dependency graph: one API client. ConsoleAppFramework resolves command constructors from
-/// ConsoleApp.ServiceProvider, so no DI container package is needed.
-/// </summary>
-internal sealed class CliServices(CliSettings settings) : IServiceProvider
+public sealed class CliServices(CliSettings settings) : IServiceProvider
 {
-    private readonly Lazy<PlatApi> _api = new(() =>
+    readonly Dictionary<Type, Func<CliServices, object>> factories = [];
+    readonly Dictionary<Type, object> made = [];
+
+    public CliSettings Settings => settings;
+
+    public List<Action<Microsoft.Extensions.DependencyInjection.IMcpServerBuilder, CliServices>> Tools { get; } = [];
+
+    public CliServices Module<T>() where T : ICliModule
     {
-        var http = new HttpClient { BaseAddress = settings.ApiUrl, Timeout = TimeSpan.FromSeconds(30) };
-        if (settings.Key is not null)
+        T.Bind(this);
+        Tools.Add(T.Tools);
+        return this;
+    }
+
+    public void Add<T>(Func<CliServices, T> factory) where T : class => factories[typeof(T)] = s => factory(s);
+
+    public T Get<T>() where T : class => (T)GetService(typeof(T))!;
+
+    public object? GetService(Type type)
+    {
+        if (made.TryGetValue(type, out var value))
         {
-            http.DefaultRequestHeaders.Authorization = new("Bearer", settings.Key);
+            return value;
         }
 
-        return new PlatApi(http);
-    });
+        return factories.TryGetValue(type, out var factory) ? made[type] = factory(this) : null;
+    }
 
-    public object? GetService(Type serviceType) =>
-        serviceType == typeof(PlatApi) ? _api.Value
-        : serviceType == typeof(CliSettings) ? settings
-        : null;
+    public static CliServices Create(CliSettings settings)
+    {
+        var services = new CliServices(settings);
+        services.Add(s => s);
+        services.Add(_ => settings);
+        services.Add(_ => PlatHttp.Create(settings));
+        services.Add<ICallerSource>(_ => new FixedCaller(Caller.Operator));
+        services.Add<IClock>(_ => new LocalClock());
+        services.Add<IIds>(_ => new LocalIds());
+        services.Add<IChanges>(_ => new NoChanges());
+        return services;
+    }
+}
+
+public interface ICliModule
+{
+    static abstract void Bind(CliServices services);
+
+    static abstract void Tools(Microsoft.Extensions.DependencyInjection.IMcpServerBuilder mcp, CliServices cli);
+}
+
+public sealed class FixedCaller(Caller caller) : ICallerSource
+{
+    public Caller Current => caller;
+}
+
+public sealed class LocalClock : IClock
+{
+    public DateTimeOffset Now => DateTimeOffset.UtcNow;
+}
+
+public sealed class LocalIds : IIds
+{
+    public Guid Next() => Guid.CreateVersion7();
+}
+
+public sealed class NoChanges : IChanges
+{
+    public void Changed(string module, string topic, string subject)
+    {
+    }
 }

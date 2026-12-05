@@ -1,13 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <!-- The one process: every module, the API under /api, sign-in, the web app. Composition root. Runs under JIT
-       because PingPong's Orleans silo is not Native AOT ready; endpoints still use the Request Delegate Generator. -->
   <PropertyGroup>
     <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Platform.Modules\Platform.Modules.csproj" />
+    <ProjectReference Include="..\Platform.Mcp\Platform.Mcp.csproj" />
     <ProjectReference Include="..\Platform.ServiceDefaults\Platform.ServiceDefaults.csproj" />
-    <!-- Modules: one line each. -->
     <ProjectReference Include="..\..\modules\PingPong\PingPong.Module\PingPong.Module.csproj" />
   </ItemGroup>
   <ItemGroup>

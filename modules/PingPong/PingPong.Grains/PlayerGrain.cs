@@ -1,13 +1,13 @@
 using Orleans.Runtime;
+using PingPong.Core;
 
-namespace PingPong.Domain;
+namespace PingPong.Grains;
 
-/// <summary>One player at the table. Keyed by player name.</summary>
 [Alias("PingPong.IPlayerGrain")]
 public interface IPlayerGrain : IGrainWithStringKey
 {
-    [Alias("Ping")]
-    Task<Pong> Ping(string? message);
+    [Alias("Hit")]
+    Task<Pong> Hit(string? message, DateTimeOffset now);
 
     [Alias("GetSnapshot")]
     Task<PlayerSnapshot> GetSnapshot();
@@ -28,10 +28,6 @@ public sealed record PlayerSnapshot(
     [property: Id(1)] string? LastMessage,
     [property: Id(2)] DateTimeOffset? LastPingAt);
 
-/// <summary>
-/// Stored grain state. Never uses Contracts types, and every field keeps a stable [Id]
-/// so renaming a property does not break stored data.
-/// </summary>
 [GenerateSerializer, Alias("PingPong.PlayerState")]
 public sealed class PlayerState
 {
@@ -40,32 +36,17 @@ public sealed class PlayerState
     [Id(2)] public DateTimeOffset? LastPingAt { get; set; }
 }
 
-/// <summary>Grain type frozen at the name Orleans gave it before this attribute existed, so stored rows still match.</summary>
 [GrainType("player")]
 public sealed class PlayerGrain(
-    [PersistentState("player", StorageNames.PingPong)] IPersistentState<PlayerState> state,
-    TimeProvider time) : Grain, IPlayerGrain
+    [PersistentState("player", StorageNames.PingPong)] IPersistentState<PlayerState> state) : Grain, IPlayerGrain
 {
-    public const int MaxMessageLength = 200;
-
-    public async Task<Pong> Ping(string? message)
+    public async Task<Pong> Hit(string? message, DateTimeOffset now)
     {
-        message = string.IsNullOrWhiteSpace(message) ? null : message.Trim();
-        if (message is { Length: > MaxMessageLength })
-        {
-            throw new ArgumentException($"Message is longer than {MaxMessageLength} characters.", nameof(message));
-        }
-
-        var now = time.GetUtcNow();
-        state.State.Count++;
-        state.State.LastMessage = message;
-        state.State.LastPingAt = now;
+        var next = Game.Hit(Read(), message, now);
+        Write(next);
         await state.WriteStateAsync();
-
-        await GrainFactory.GetGrain<ILeaderboardGrain>(LeaderboardGrain.Key)
-            .Record(this.GetPrimaryKeyString(), state.State.Count);
-
-        return new Pong(message is null ? "pong" : $"pong: {message}", state.State.Count, now);
+        await GrainFactory.GetGrain<ILeaderboardGrain>(LeaderboardGrain.Key).Record(next.Name, next.Count);
+        return new Pong(Game.Reply(next.LastMessage), next.Count, next.LastPingAt!.Value);
     }
 
     public Task<PlayerSnapshot> GetSnapshot() =>
@@ -76,5 +57,14 @@ public sealed class PlayerGrain(
         await state.ClearStateAsync();
         state.State = new PlayerState();
         await GrainFactory.GetGrain<ILeaderboardGrain>(LeaderboardGrain.Key).Remove(this.GetPrimaryKeyString());
+    }
+
+    Player Read() => new(this.GetPrimaryKeyString(), state.State.Count, state.State.LastMessage, state.State.LastPingAt);
+
+    void Write(Player player)
+    {
+        state.State.Count = player.Count;
+        state.State.LastMessage = player.LastMessage;
+        state.State.LastPingAt = player.LastPingAt;
     }
 }

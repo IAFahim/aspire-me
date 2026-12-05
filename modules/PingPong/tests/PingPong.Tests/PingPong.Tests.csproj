@@ -4,15 +4,18 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
+    <PackageReference Include="CsCheck" />
     <PackageReference Include="Microsoft.Orleans.TestingHost" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\PingPong.Contracts\PingPong.Contracts.csproj" />
-    <ProjectReference Include="..\..\PingPong.Domain\PingPong.Domain.csproj" />
+    <ProjectReference Include="..\..\PingPong.Core\PingPong.Core.csproj" />
+    <ProjectReference Include="..\..\PingPong.Grains\PingPong.Grains.csproj" />
+    <ProjectReference Include="..\..\PingPong.Mcp\PingPong.Mcp.csproj" />
     <ProjectReference Include="..\..\PingPong.Module\PingPong.Module.csproj" />
     <ProjectReference Include="..\..\..\..\src\Platform.Host\Platform.Host.csproj" />
     <ProjectReference Include="..\..\..\..\src\Platform.Cli\Platform.Cli.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Platform.Sql\Platform.Sql.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

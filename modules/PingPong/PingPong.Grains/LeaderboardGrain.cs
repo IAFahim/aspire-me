@@ -1,8 +1,8 @@
 using Orleans.Runtime;
+using PingPong.Core;
 
-namespace PingPong.Domain;
+namespace PingPong.Grains;
 
-/// <summary>Who has pinged the most. A single grain, fine at ping pong scale.</summary>
 [Alias("PingPong.ILeaderboardGrain")]
 public interface ILeaderboardGrain : IGrainWithIntegerKey
 {
@@ -30,7 +30,6 @@ public sealed class LeaderboardState
     [Id(0)] public Dictionary<string, long> Counts { get; set; } = new(StringComparer.Ordinal);
 }
 
-/// <summary>Grain type frozen at the name Orleans gave it before this attribute existed, so stored rows still match.</summary>
 [GrainType("leaderboard")]
 public sealed class LeaderboardGrain(
     [PersistentState("leaderboard", StorageNames.PingPong)] IPersistentState<LeaderboardState> state)
@@ -52,17 +51,10 @@ public sealed class LeaderboardGrain(
         }
     }
 
-    public Task<IReadOnlyList<LeaderboardRow>> Top(int take)
-    {
-        IReadOnlyList<LeaderboardRow> rows = state.State.Counts
-            .OrderByDescending(kv => kv.Value)
-            .ThenBy(kv => kv.Key, StringComparer.Ordinal)
-            .Take(Math.Clamp(take, 1, 1000))
-            .Select(kv => new LeaderboardRow(kv.Key, kv.Value))
-            .ToList();
-        return Task.FromResult(rows);
-    }
+    public Task<IReadOnlyList<LeaderboardRow>> Top(int take) =>
+        Task.FromResult<IReadOnlyList<LeaderboardRow>>(
+            [.. Game.Top(state.State.Counts, take).Select(e => new LeaderboardRow(e.Player, e.Count))]);
 
     public Task<IReadOnlyList<string>> Players() =>
-        Task.FromResult<IReadOnlyList<string>>(state.State.Counts.Keys.Order(StringComparer.Ordinal).ToList());
+        Task.FromResult<IReadOnlyList<string>>([.. state.State.Counts.Keys.Order(StringComparer.Ordinal)]);
 }

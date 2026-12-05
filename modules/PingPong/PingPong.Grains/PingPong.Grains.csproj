@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Orleans.Sdk" />
+    <PackageReference Include="Microsoft.Orleans.Runtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PingPong.Core\PingPong.Core.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform.Orleans\Platform.Orleans.csproj" />
+  </ItemGroup>
+</Project>

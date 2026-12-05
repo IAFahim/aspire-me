@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PingPong.Core\PingPong.Core.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform.Mcp\Platform.Mcp.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="leaderboard.a2ui.json" LogicalName="leaderboard.a2ui.json" />
+  </ItemGroup>
+</Project>

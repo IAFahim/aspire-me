@@ -1,39 +1,27 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using Platform.Sql;
 
 namespace Platform.Data;
 
-/// <summary>
-/// Every module database follows one rule set (docs/ARCHITECTURE.md section 5, docs/services/PLAN.md section 4):
-/// database <c>&lt;m&gt;</c>, login <c>&lt;m&gt;_app</c> whose password is derived from one platform secret, pool max 4,
-/// min 0. The host is given the server address and the secret, never the admin login.
-/// </summary>
 public static class ModuleDatabase
 {
-    /// <summary>Server address only (host and port). Aspire and Compose fill it in.</summary>
     public const string ServerConnectionStringName = "platform-server";
 
-    /// <summary>The one secret every module login's password is derived from. Migrate and host must agree.</summary>
-    public const string SecretKey = "PLATFORM_DB_SECRET";
+    public const string SecretKey = Logins.SecretKey;
 
-    /// <summary>Most connections one module may hold. Postgres max_connections is sized from this (about 4 x databases + 10).</summary>
-    public const int MaxPoolSize = 4;
+    public const int MaxPoolSize = Logins.MaxPoolSize;
 
-    public static string AppRole(string database) => $"{database}_app";
+    public static string AppRole(string database) => Logins.AppRole(database);
 
-    public static string OwnerRole(string database) => $"{database}_owner";
+    public static string OwnerRole(string database) => Logins.OwnerRole(database);
 
-    /// <summary>HMAC-SHA256(secret, "login:" + database), hex. Deterministic, so nothing per module has to be stored.</summary>
-    public static string AppPassword(string secret, string database) =>
-        Convert.ToHexStringLower(HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes("login:" + database)));
+    public static string AppPassword(string secret, string database) => Logins.AppPassword(secret, database);
 
-    /// <summary>The app connection string for <paramref name="database"/>, or null when Postgres is not configured.</summary>
     public static string? AppConnectionString(IConfiguration configuration, string database)
     {
         var server = configuration.GetConnectionString(ServerConnectionStringName);
@@ -43,30 +31,9 @@ public static class ModuleDatabase
             return null;
         }
 
-        var builder = new NpgsqlConnectionStringBuilder(server)
-        {
-            Database = database,
-            Username = AppRole(database),
-            Password = AppPassword(secret, database),
-            MaxPoolSize = MaxPoolSize,
-            MinPoolSize = 0,
-        };
-
-        // GSS (Kerberos) is tried by default and logs "Cannot load library libgssapi_krb5" on every connection in
-        // the slim .NET images. Off unless the server string asks for it.
-        if (!server.Contains("Gss Encryption Mode", StringComparison.OrdinalIgnoreCase))
-        {
-            builder.GssEncryptionMode = GssEncryptionMode.Disable;
-        }
-
-        return builder.ConnectionString;
+        return Logins.AppConnectionString(server, secret, database);
     }
 
-    /// <summary>
-    /// Registers the module's own database type, an <c>internal sealed</c> class no other module can name, built over
-    /// an <see cref="NpgsqlDataSource"/> on the module's database. There is no key string another module could type.
-    /// Outside Development the host refuses to start if the login could change the schema or other roles.
-    /// </summary>
     public static IHostApplicationBuilder UseModuleDatabase<TDb>(
         this IHostApplicationBuilder builder, string database, Func<NpgsqlDataSource, TDb> create) where TDb : class
     {
@@ -79,13 +46,10 @@ public static class ModuleDatabase
         builder.Services.AddSingleton(_ => create(NpgsqlDataSource.Create(connectionString)));
         return builder;
     }
-
-    /// <summary>Records a login the startup check should verify, for databases a module reaches some other way (Orleans).</summary>
     public static IHostApplicationBuilder CheckModuleLogin(this IHostApplicationBuilder builder, string database, string connectionString)
     {
         builder.Services.AddSingleton(new ModuleLogin(database, connectionString));
         builder.Services.TryAddLoginCheck();
-        // /health turns unhealthy while this database is unreachable, and healthy again when it is back.
         builder.Services.AddHealthChecks().AddCheck($"db-{database}", new PostgresHealthCheck(connectionString), tags: ["db"]);
         return builder;
     }
@@ -98,11 +62,7 @@ public static class ModuleDatabase
         }
     }
 }
-
-/// <summary>A database and the connection string the host uses for it.</summary>
 public sealed record ModuleLogin(string Database, string ConnectionString);
-
-/// <summary>What a Postgres login may do, as far as the startup check cares.</summary>
 public sealed record DatabaseLogin(string Name, bool IsSuperuser, bool CanCreateRoles, bool CanCreateDatabases, bool OwnsDatabase)
 {
     public bool IsPrivileged => IsSuperuser || CanCreateRoles || CanCreateDatabases || OwnsDatabase;
@@ -133,11 +93,6 @@ public sealed record DatabaseLogin(string Name, bool IsSuperuser, bool CanCreate
         return string.Join(" and ", powers);
     }
 }
-
-/// <summary>
-/// Refuses to run a module as a login that could change the schema or other roles. Only Platform.Migrate uses the
-/// admin login. Costs one query per database at startup, so it runs where it matters: outside Development.
-/// </summary>
 internal sealed class LeastPrivilegeCheck(
     IEnumerable<ModuleLogin> logins, IHostEnvironment environment, IConfiguration configuration, ILogger<LeastPrivilegeCheck> logger)
     : IHostedService
@@ -168,8 +123,6 @@ internal sealed class LeastPrivilegeCheck(
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
-
-/// <summary>One round trip, two seconds at most. Opens its own connection, so a full module pool cannot hide an outage.</summary>
 internal sealed class PostgresHealthCheck(string connectionString) : IHealthCheck
 {
     private readonly string _connectionString = new NpgsqlConnectionStringBuilder(connectionString)
@@ -191,7 +144,6 @@ internal sealed class PostgresHealthCheck(string connectionString) : IHealthChec
         }
         catch (Exception ex) when (ex is NpgsqlException or TimeoutException or OperationCanceledException)
         {
-            // The message only: no connection string, no password.
             return HealthCheckResult.Unhealthy($"database unreachable: {ex.GetType().Name}");
         }
     }

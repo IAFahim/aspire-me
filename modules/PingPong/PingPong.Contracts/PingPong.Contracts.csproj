@@ -1,7 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <!-- HTTP request/response DTOs. Base library only: no package references, ever. -->
-  <PropertyGroup>
-    <!-- Consumed by the Native AOT CLI: the trim/AOT analyzers must stay clean here. -->
-    <IsAotCompatible>true</IsAotCompatible>
-  </PropertyGroup>
-</Project>

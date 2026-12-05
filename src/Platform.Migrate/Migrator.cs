@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using Npgsql;
-using Platform.Data;
+using Platform.Sql;
 
 namespace Platform.Migrate;
 
@@ -9,7 +9,7 @@ namespace Platform.Migrate;
 /// <list type="number">
 /// <item>CREATE DATABASE if missing (alone, outside a transaction: Postgres requires it).</item>
 /// <item>Roles: <c>&lt;db&gt;_owner</c> (NOLOGIN) owns the database and everything in it; <c>&lt;db&gt;_app</c> (LOGIN,
-/// password derived from <see cref="ModuleDatabase.SecretKey"/>) is what the host connects as. Only the app may connect.</item>
+/// password derived from <see cref="Logins.SecretKey"/>) is what the host connects as. Only the app may connect.</item>
 /// <item>As the owner role: each pending file in its own transaction, recorded by bare file name in that database's
 /// schema_migrations.</item>
 /// <item>The app gets read/write on data and nothing else: no DDL, no writes to schema_migrations or to the SQL text
@@ -67,13 +67,13 @@ public sealed class Migrator(string adminConnectionString, string secret, TextWr
 
     private async Task EnsureDatabaseAsync(NpgsqlConnection server, string database, CancellationToken ct)
     {
-        var owner = ModuleDatabase.OwnerRole(database);
-        var app = ModuleDatabase.AppRole(database);
+        var owner = Logins.OwnerRole(database);
+        var app = Logins.AppRole(database);
 
         // The password goes in as a bound parameter and Postgres quotes it itself (format %L): never spliced here.
         await using (var cmd = new NpgsqlCommand("SELECT set_config('platform.app_password', @password, false)", server))
         {
-            cmd.Parameters.AddWithValue("password", ModuleDatabase.AppPassword(secret, database));
+            cmd.Parameters.AddWithValue("password", Logins.AppPassword(secret, database));
             await cmd.ExecuteNonQueryAsync(ct);
         }
 
@@ -123,7 +123,7 @@ public sealed class Migrator(string adminConnectionString, string secret, TextWr
     /// <summary>Anything the admin login (or an older version of this tool) created is handed to the owner role.</summary>
     private static async Task TransferOwnershipAsync(NpgsqlConnection connection, string database, CancellationToken ct)
     {
-        var owner = ModuleDatabase.OwnerRole(database);
+        var owner = Logins.OwnerRole(database);
         await Execute(connection, $$"""
             -- Already the default from Postgres 15; repeated so the app can never create objects.
             REVOKE CREATE ON SCHEMA public FROM PUBLIC;
@@ -172,7 +172,7 @@ public sealed class Migrator(string adminConnectionString, string secret, TextWr
     private async Task<int> ApplyAsync(NpgsqlConnection connection, DatabaseMigrations database, CancellationToken ct)
     {
         // Everything from here on is created by, and owned by, the owner role rather than the admin login.
-        await Execute(connection, $"SET ROLE {ModuleDatabase.OwnerRole(database.Database)}", ct);
+        await Execute(connection, $"SET ROLE {Logins.OwnerRole(database.Database)}", ct);
         try
         {
             await Execute(connection, """
@@ -230,7 +230,7 @@ public sealed class Migrator(string adminConnectionString, string secret, TextWr
     /// <summary>Re-applied every run, so tables added by later migrations are covered without a grant line in each file.</summary>
     private static async Task GrantAppAsync(NpgsqlConnection connection, string database, CancellationToken ct)
     {
-        var app = ModuleDatabase.AppRole(database);
+        var app = Logins.AppRole(database);
         await Execute(connection, $$"""
             GRANT USAGE ON SCHEMA public TO {{app}};
             GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {{app}};

@@ -1,16 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- PingPong's IModule: its endpoints and its silo storage. Internals stay internal. -->
   <PropertyGroup>
     <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Platform.Modules\Platform.Modules.csproj" />
-    <ProjectReference Include="..\..\..\src\Platform.Orleans\Platform.Orleans.csproj" />
-    <ProjectReference Include="..\PingPong.Contracts\PingPong.Contracts.csproj" />
-    <ProjectReference Include="..\PingPong.Domain\PingPong.Domain.csproj" />
+    <ProjectReference Include="..\PingPong.Core\PingPong.Core.csproj" />
+    <ProjectReference Include="..\PingPong.Grains\PingPong.Grains.csproj" />
+    <ProjectReference Include="..\PingPong.Mcp\PingPong.Mcp.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="PingPong.Tests" />

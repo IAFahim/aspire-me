@@ -33,5 +33,10 @@ public class TestHost : WebApplicationFactory<Program>
 /// <summary>A process that runs no ping pong: what a PC with only Office installed would run.</summary>
 public sealed class HostWithoutPingPong : TestHost
 {
-    protected override string Modules => "office";
+    protected override string Modules => "none";
+}
+
+public sealed class HostWithUnknownModule : TestHost
+{
+    protected override string Modules => "ofice";
 }

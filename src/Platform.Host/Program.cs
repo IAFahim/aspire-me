@@ -5,26 +5,30 @@ using Platform.Modules;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
-// A module whose dependency is switched off (Platform:Modules) fails here at startup, not on its first request.
 builder.Host.UseDefaultServiceProvider(o => { o.ValidateOnBuild = true; o.ValidateScopes = true; });
 builder.Services.AddProblemDetails();
-builder.AddPlatformSignIn();
+builder.AddPlatformApi();
+builder.AddPlatformMcp();
 
-// Adding a module: one line here and one line below.
 builder.AddModule<PingPongModule, WebApplicationBuilder>();
 
 var app = builder.Build();
+ModuleHostExtensions.CheckSelection(app.Configuration, app.Services.GetServices<KnownModule>().Select(m => m.Name));
 
 app.UseExceptionHandler();
 app.UseSecurityHeaders();
+app.UseStaticFiles();
+app.UseMcpOriginGuard();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseRateLimiter();
 app.MapDefaultEndpoints();
 
 var api = app.MapPlatformApi();
 api.MapModule<PingPongModule>();
 
+app.MapPlatformMcp();
 app.MapWebApp();
 app.Run();
 
-/// <summary>Entry point marker, so tests can start the real host with WebApplicationFactory.</summary>
 public partial class Program;

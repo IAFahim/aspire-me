@@ -1,122 +1,179 @@
+using System.Collections.Immutable;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using CsCheck;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using PingPong.Contracts;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using PingPong.Cli;
+using PingPong.Core;
 using Platform.Cli;
+using Platform.Core;
+using Platform.Modules;
 
 namespace PingPong.Tests;
 
-/// <summary>
-/// Starts the real platform host (silo + HTTP API, localhost clustering, in-memory storage) and drives it with the
-/// CLI's own <see cref="PlatApi"/> and the same routes the CLI uses, so the CLI-to-API contract is tested end to end.
-/// </summary>
 public sealed class HostFactory : WebApplicationFactory<Program>
 {
     public const string Key = "test-operator-key-0123";
+    public const string AgentToken = "agent-token-for-bot-0123";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("Platform:ApiKey", Key);
-        // Ports that will not collide with the grain test cluster, Platform.Tests or a dev host on this machine.
         builder.UseSetting("Platform:Orleans:SiloPort", "21111");
         builder.UseSetting("Platform:Orleans:GatewayPort", "40000");
+        builder.ConfigureTestServices(services => services.AddSingleton<IAgentTokens, OneAgent>());
     }
 
-    public HttpClient SignedIn()
+    public HttpClient With(string token)
     {
         var http = CreateClient();
-        http.DefaultRequestHeaders.Authorization = new("Bearer", Key);
+        http.DefaultRequestHeaders.Authorization = new("Bearer", token);
         return http;
+    }
+
+    public PingPongHttp Remote() => new(new PlatHttp(With(Key)));
+
+    sealed class OneAgent : IAgentTokens
+    {
+        public Task<AgentToken?> Find(string digest, CancellationToken ct) =>
+            Task.FromResult(digest == Platform.Host.Tokens.DigestHex(AgentToken) ? new AgentToken("bot", "test", DateTimeOffset.MaxValue) : null);
+
+        public Task Issue(string digest, AgentToken token, CancellationToken ct) => Task.CompletedTask;
+
+        public Task<int> Revoke(string account, string label, CancellationToken ct) => Task.FromResult(0);
     }
 }
 
 public sealed class ApiTests(HostFactory factory) : IClassFixture<HostFactory>
 {
-    private static readonly ContractsJson Json = ContractsJson.Default;
-    private PlatApi Api() => new(factory.SignedIn());
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+    static readonly string?[] Notes = [null, " hi ", new string('m', 201)];
+
+    static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Cli_client_plays_a_full_game()
+    public async Task Remote_and_local_bindings_agree_on_every_answer()
     {
-        var api = Api();
+        var steps = Gen.Select(Gen.Int[0, 4], Gen.Int[0, 3], Gen.Int[-1, 1001], Gen.Int[0, 2].Select(i => Notes[i]));
+        await steps.Array[1, 12].SampleAsync(async script =>
+        {
+            var prefix = "d" + Guid.NewGuid().ToString("N")[..8] + "-";
+            var local = Local.Ops();
+            var remote = factory.Remote();
+            foreach (var (verb, who, hits, message) in script)
+            {
+                var player = who == 3 ? "bad name" : prefix + who;
+                Assert.Equal(await Run(local, verb, player, hits, message, prefix), await Run(remote, verb, player, hits, message, prefix));
+            }
+        }, iter: 25, threads: 1);
+    }
 
-        var pong = await api.PostAsync(Routes.Ping("api-ann"), new PingRequest("serve"), Json.PingRequest, Json.PongResponse, Ct);
-        Assert.Equal("pong: serve", pong.Reply);
-        Assert.Equal(1, pong.Count);
+    static async Task<string> Run(IPingPong ops, int verb, string player, int hits, string? message, string prefix) => verb switch
+    {
+        0 => Show(await ops.Ping(Local.Admin, player, message, Ct), p => p.Player + "|" + p.Reply + "|" + p.Count),
+        1 => Show(await ops.Rally(Local.Admin, player, Math.Clamp(hits, 0, 1001) % 40, Ct), r => r.Player + "|" + r.Hits + "|" + r.Count),
+        2 => Show(await ops.Get(Local.Admin, player, Ct), p => p.Name + "|" + p.Count + "|" + p.LastMessage),
+        3 => Show(await ops.Remove(Local.Admin, player, Ct), _ => "done"),
+        _ => Show(await ops.Top(Local.Admin, hits is >= 1 and <= Game.MaxTop ? Game.MaxTop : hits, Ct), b => string.Join(",", b.Players.Where(e => e.Player.StartsWith(prefix, StringComparison.Ordinal)).Select(e => e.Player + "=" + e.Count))),
+    };
 
-        var rally = await api.PostAsync(Routes.Rally("api-ann"), new RallyRequest(4), Json.RallyRequest, Json.RallyResponse, Ct);
-        Assert.Equal(5, rally.Count);
+    static string Show<T>(Result<T> result, Func<T, string> value) =>
+        result.Ok ? "ok " + value(result.Value!) : "no " + string.Join(";", result.Errors.Select(e => e.Fault + ":" + e.Field + ":" + e.Code));
 
-        var stats = await api.FindAsync(Routes.Player("api-ann"), Json.PlayerResponse, Ct);
-        Assert.NotNull(stats);
-        Assert.Equal(5, stats.Count);
-        Assert.Equal("rally 4/4", stats.LastMessage);
-
-        var board = await api.GetAsync($"{Routes.Players}?top=100", Json.LeaderboardResponse, Ct);
-        Assert.Contains(board.Players, p => p is { Player: "api-ann", Count: 5 });
-
-        await api.SendAsync(HttpMethod.Delete, Routes.Player("api-ann"), Ct);
-        Assert.Null(await api.FindAsync(Routes.Player("api-ann"), Json.PlayerResponse, Ct));
+    [Fact]
+    public async Task Status_codes_follow_the_worst_fault()
+    {
+        var http = factory.With(HostFactory.Key);
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/pingpong/players/api-nobody", Ct)).StatusCode);
+        var bad = await http.PostAsJsonAsync("/api/pingpong/players/bad%20name/rally", new { hits = 0 }, Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+        var problem = await bad.Content.ReadFromJsonAsync<JsonObject>(Ct);
+        Assert.Equal("name", problem!["codes"]!["player"]![0]!.GetValue<string>());
+        Assert.Equal("range", problem["codes"]!["hits"]![0]!.GetValue<string>());
     }
 
     [Fact]
-    public async Task Unknown_player_is_404()
+    public async Task Ping_needs_no_body()
     {
-        var response = await factory.SignedIn().GetAsync(Routes.Player("api-nobody"), Ct);
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
-
-    [Theory]
-    [InlineData("has space")]
-    [InlineData("slash/name")]
-    public async Task Bad_player_names_are_rejected_with_a_readable_error(string player)
-    {
-        var ex = await Assert.ThrowsAsync<ApiException>(() =>
-            Api().PostAsync(Routes.Ping(player), new PingRequest(null), Json.PingRequest, Json.PongResponse, Ct));
-        Assert.Contains(ex.StatusCode, new[] { HttpStatusCode.BadRequest, HttpStatusCode.NotFound });
+        var response = await factory.With(HostFactory.Key).PostAsync("/api/pingpong/players/api-nobody-body/ping", null, Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("pong", (await response.Content.ReadFromJsonAsync(PingPongJson.Default.Pong, Ct))!.Reply);
     }
 
     [Fact]
-    public async Task Rally_hits_are_bounded()
+    public async Task Everything_needs_a_caller()
     {
-        var ex = await Assert.ThrowsAsync<ApiException>(() =>
-            Api().PostAsync(Routes.Rally("api-bounds"), new RallyRequest(0), Json.RallyRequest, Json.RallyResponse, Ct));
-        Assert.Equal(HttpStatusCode.BadRequest, ex.StatusCode);
-        Assert.Contains("between 1 and", ex.Message);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync("/api/pingpong/ops/info", Ct)).StatusCode);
+        var info = await factory.Remote().Info(Local.Admin, Ct);
+        Assert.Equal(("host", "in-memory"), (info.Value!.Binding, info.Value.Storage));
     }
 
     [Fact]
-    public async Task Everything_needs_the_operator_key()
+    public async Task An_agent_sees_only_the_tools_its_roles_allow()
     {
-        var anonymous = new PlatApi(factory.CreateClient());
-        var noKey = await Assert.ThrowsAsync<ApiException>(() => anonymous.GetAsync(Routes.OpsInfo, Json.ServerInfoResponse, Ct));
-        Assert.Equal(HttpStatusCode.Unauthorized, noKey.StatusCode);
-
-        var info = await Api().GetAsync(Routes.OpsInfo, Json.ServerInfoResponse, Ct);
-        Assert.Equal("localhost", info.Clustering);
-        Assert.Equal("in-memory", info.Storage);
-        Assert.Equal("pingpong", info.ServiceId);
+        var tools = await Mcp("tools/list", new JsonObject());
+        var names = tools["result"]!["tools"]!.AsArray().Select(t => t!["name"]!.GetValue<string>()).ToList();
+        Assert.Contains("pingpong_ping", names);
+        Assert.DoesNotContain("pingpong_remove", names);
     }
 
     [Fact]
-    public async Task Reset_all_resets_every_player()
+    public async Task An_agent_plays_through_mcp_and_cannot_remove()
     {
-        var api = Api();
-        await api.PostAsync(Routes.Ping("api-reset-1"), new PingRequest(null), Json.PingRequest, Json.PongResponse, Ct);
-        var result = await api.PostAsync(Routes.OpsResetAll, Json.ResetAllResponse, Ct);
-        Assert.True(result.PlayersReset >= 1);
-        Assert.Null(await api.FindAsync(Routes.Player("api-reset-1"), Json.PlayerResponse, Ct));
+        var ping = await Mcp("tools/call", new JsonObject { ["name"] = "pingpong_ping", ["arguments"] = new JsonObject { ["player"] = "mcp-bot", ["message"] = "hi" } });
+        Assert.Equal("pong: hi", ping["result"]!["structuredContent"]!["reply"]!.GetValue<string>());
+
+        var remove = await Mcp("tools/call", new JsonObject { ["name"] = "pingpong_remove", ["arguments"] = new JsonObject { ["player"] = "mcp-bot" } });
+        Assert.True(remove["result"]!["isError"]!.GetValue<bool>());
+        Assert.True((await factory.Remote().Get(Local.Admin, "mcp-bot", Ct)).Ok);
     }
 
     [Fact]
-    public async Task Ping_body_is_optional()
+    public async Task The_leaderboard_tool_carries_an_a2ui_surface()
     {
-        var response = await factory.SignedIn().PostAsJsonAsync(Routes.Ping("api-nobody-body"), new { }, Ct);
-        response.EnsureSuccessStatusCode();
-        var pong = await response.Content.ReadFromJsonAsync(Json.PongResponse, Ct);
-        Assert.Equal("pong", pong!.Reply);
+        await factory.Remote().Ping(Local.Admin, "a2ui-ann", null, Ct);
+        var call = await Mcp("tools/call", new JsonObject { ["name"] = "pingpong_leaderboard", ["arguments"] = new JsonObject { ["top"] = 1000 } });
+        var result = call["result"]!;
+        Assert.Equal("a2ui://pingpong/leaderboard", result["_meta"]!["ui"]!["resourceUri"]!.GetValue<string>());
+        Assert.Contains(result["content"]!.AsArray(), c => c!["type"]!.GetValue<string>() == "resource");
+
+        var template = await Mcp("resources/read", new JsonObject { ["uri"] = "a2ui://pingpong/leaderboard" });
+        var messages = JsonNode.Parse(template["result"]!["contents"]![0]!["text"]!.GetValue<string>())!.AsArray();
+        Assert.Equal("https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", messages[0]!["createSurface"]!["catalogId"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Changes_reach_the_event_stream_as_hints()
+    {
+        using var stream = await factory.With(HostFactory.Key).GetStreamAsync("/api/events", Ct);
+        using var reader = new StreamReader(stream);
+        Assert.Equal("event: hello", await reader.ReadLineAsync(Ct));
+        await factory.Remote().Ping(Local.Admin, "sse-ann", null, Ct);
+        string? line;
+        while ((line = await reader.ReadLineAsync(Ct)) is not null && !line.Contains("sse-ann", StringComparison.Ordinal))
+        {
+        }
+
+        Assert.NotNull(line);
+        Assert.Contains("\"module\":\"pingpong\"", line);
+    }
+
+    async Task<JsonNode> Mcp(string method, JsonObject parameters)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/mcp")
+        {
+            Content = JsonContent.Create(new JsonObject { ["jsonrpc"] = "2.0", ["id"] = 1, ["method"] = method, ["params"] = parameters }),
+        };
+        request.Headers.Accept.ParseAdd("application/json, text/event-stream");
+        var response = await factory.With(HostFactory.AgentToken).SendAsync(request, Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync(Ct);
+        var json = body.StartsWith('{') ? body : body.Split('\n').Last(l => l.StartsWith("data: ", StringComparison.Ordinal))[6..];
+        return JsonNode.Parse(json)!;
     }
 }

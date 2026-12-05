@@ -1,120 +1,64 @@
 using ConsoleAppFramework;
-using PingPong.Contracts;
+using PingPong.Core;
 using Platform.Cli;
+using Platform.Core;
 
 namespace PingPong.Cli;
 
-/// <summary>Play ping pong against the server: <c>plat pingpong players ...</c>.</summary>
+/// <summary>Play ping pong: plat pingpong players ...</summary>
 [RegisterCommands("pingpong players")]
-public sealed class PingPongPlayerCommands(PlatApi api)
+public sealed class PingPongPlayerCommands(IPingPong ops, ICallerSource caller)
 {
     /// <summary>Send one ping and print the pong.</summary>
     /// <param name="player">Player name: letters, digits, '-', '_' or '.'.</param>
     /// <param name="message">-m, Optional message, echoed back in the pong.</param>
     /// <param name="json">Print JSON instead of text.</param>
-    public async Task Ping([Argument] string player, string? message = null, bool json = false, CancellationToken cancellationToken = default)
-    {
-        var pong = await api.PostAsync(Routes.Ping(player), new PingRequest(message),
-            ContractsJson.Default.PingRequest, ContractsJson.Default.PongResponse, cancellationToken);
-        if (json)
-        {
-            Output.Json(pong, ContractsJson.Default.PongResponse);
-            return;
-        }
+    public async Task<int> Ping([Argument] string player, string? message = null, bool json = false, CancellationToken cancellationToken = default) =>
+        Output.Show(await ops.Ping(caller.Current, player, message, cancellationToken), json, PingPongJson.Default.Pong,
+            p => Console.WriteLine(p.Reply + "  (player " + p.Player + ", hit #" + p.Count + ")"));
 
-        Console.WriteLine($"{pong.Reply}  (player {pong.Player}, hit #{pong.Count})");
-    }
-
-    /// <summary>Hit the ball many times in a row and report how fast the server returned it.</summary>
+    /// <summary>Hit the ball many times in a row and report how fast it came back.</summary>
     /// <param name="player">Player name.</param>
     /// <param name="hits">-n, Number of hits, 1 to 1000.</param>
     /// <param name="json">Print JSON instead of text.</param>
-    public async Task Rally([Argument] string player, int hits = 10, bool json = false, CancellationToken cancellationToken = default)
-    {
-        var rally = await api.PostAsync(Routes.Rally(player), new RallyRequest(hits),
-            ContractsJson.Default.RallyRequest, ContractsJson.Default.RallyResponse, cancellationToken);
-        if (json)
-        {
-            Output.Json(rally, ContractsJson.Default.RallyResponse);
-            return;
-        }
-
-        var perHit = rally.ElapsedMilliseconds / rally.Hits;
-        Console.WriteLine($"rally of {rally.Hits} for {rally.Player}: {rally.ElapsedMilliseconds:F1} ms ({perHit:F2} ms/hit), total hits {rally.Count}");
-    }
+    public async Task<int> Rally([Argument] string player, int hits = 10, bool json = false, CancellationToken cancellationToken = default) =>
+        Output.Show(await ops.Rally(caller.Current, player, hits, cancellationToken), json, PingPongJson.Default.RallyScore,
+            r => Console.WriteLine("rally of " + r.Hits + " for " + r.Player + ": " + r.ElapsedMilliseconds.ToString("F1") + " ms ("
+                + (r.ElapsedMilliseconds / r.Hits).ToString("F2") + " ms/hit), total hits " + r.Count));
 
     /// <summary>Show one player's totals. Exits 2 if the player has not played.</summary>
     /// <param name="player">Player name.</param>
     /// <param name="json">Print JSON instead of text.</param>
-    public async Task<int> Get([Argument] string player, bool json = false, CancellationToken cancellationToken = default)
-    {
-        var stats = await api.FindAsync(Routes.Player(player), ContractsJson.Default.PlayerResponse, cancellationToken);
-        if (stats is null)
-        {
-            ConsoleApp.LogError($"{player} has not played yet.");
-            return 2;
-        }
-
-        if (json)
-        {
-            Output.Json(stats, ContractsJson.Default.PlayerResponse);
-            return 0;
-        }
-
-        Output.Fields(("player", stats.Player), ("hits", stats.Count.ToString()),
-            ("last hit", Output.When(stats.LastPingAt)), ("last message", stats.LastMessage));
-        return 0;
-    }
+    public async Task<int> Get([Argument] string player, bool json = false, CancellationToken cancellationToken = default) =>
+        Output.Show(await ops.Get(caller.Current, player, cancellationToken), json, PingPongJson.Default.Player,
+            p => Output.Fields(("player", p.Name), ("hits", p.Count.ToString()), ("last message", p.LastMessage), ("last ping", Output.When(p.LastPingAt))));
 
     /// <summary>Show the leaderboard.</summary>
-    /// <param name="top">Number of players to show.</param>
+    /// <param name="top">Number of players to show, 1 to 1000.</param>
     /// <param name="json">Print JSON instead of a table.</param>
-    public async Task List(int top = 10, bool json = false, CancellationToken cancellationToken = default)
-    {
-        var board = await api.GetAsync($"{Routes.Players}?top={top}", ContractsJson.Default.LeaderboardResponse, cancellationToken);
-        if (json)
-        {
-            Output.Json(board, ContractsJson.Default.LeaderboardResponse);
-            return;
-        }
+    public async Task<int> List(int top = Game.DefaultTop, bool json = false, CancellationToken cancellationToken = default) =>
+        Output.Show(await ops.Top(caller.Current, top, cancellationToken), json, PingPongJson.Default.Leaderboard,
+            b => Output.Table(["#", "player", "hits"], b.Players.Select(e => (IReadOnlyList<string?>)[e.Rank.ToString(), e.Player, e.Count.ToString()]), "No one has played yet."));
 
-        Output.Table(["#", "PLAYER", "HITS"],
-            board.Players.Select(p => (IReadOnlyList<string?>)[p.Rank.ToString(), p.Player, p.Count.ToString()]),
-            "No one has played yet.");
-    }
-
-    /// <summary>Reset one player's hits to zero.</summary>
+    /// <summary>Remove a player and their hits. Needs pingpong.admin.</summary>
     /// <param name="player">Player name.</param>
-    public async Task Remove([Argument] string player, CancellationToken cancellationToken = default)
-    {
-        await api.SendAsync(HttpMethod.Delete, Routes.Player(player), cancellationToken);
-        Console.WriteLine($"{player} reset.");
-    }
+    public async Task<int> Remove([Argument] string player, CancellationToken cancellationToken = default) =>
+        Output.Show(await ops.Remove(caller.Current, player, cancellationToken), false, PlatformJson.Default.Done,
+            _ => Console.WriteLine("removed " + player));
 }
 
-/// <summary>Operator commands for ping pong: <c>plat pingpong ops ...</c>.</summary>
+/// <summary>Operator commands for ping pong: plat pingpong ops ...</summary>
 [RegisterCommands("pingpong ops")]
-public sealed class PingPongOpsCommands(PlatApi api)
+public sealed class PingPongOpsCommands(IPingPong ops, ICallerSource caller)
 {
-    /// <summary>Show how the host is wired: environment, clustering, storage and silo.</summary>
+    /// <summary>Show where ping pong runs: binding, storage, cluster and node.</summary>
     /// <param name="json">Print JSON instead of text.</param>
-    public async Task Info(bool json = false, CancellationToken cancellationToken = default)
-    {
-        var info = await api.GetAsync(Routes.OpsInfo, ContractsJson.Default.ServerInfoResponse, cancellationToken);
-        if (json)
-        {
-            Output.Json(info, ContractsJson.Default.ServerInfoResponse);
-            return;
-        }
+    public async Task<int> Info(bool json = false, CancellationToken cancellationToken = default) =>
+        Output.Show(await ops.Info(caller.Current, cancellationToken), json, PingPongJson.Default.NodeInfo,
+            i => Output.Fields(("binding", i.Binding), ("storage", i.Storage), ("cluster", i.Cluster), ("node", i.Node)));
 
-        Output.Fields(("environment", info.Environment), ("clustering", info.Clustering), ("storage", info.Storage),
-            ("cluster id", info.ClusterId), ("service id", info.ServiceId), ("silo", info.Silo), ("version", info.Version));
-    }
-
-    /// <summary>Reset every player on the leaderboard.</summary>
-    public async Task ResetAll(CancellationToken cancellationToken = default)
-    {
-        var result = await api.PostAsync(Routes.OpsResetAll, ContractsJson.Default.ResetAllResponse, cancellationToken);
-        Console.WriteLine($"reset {result.PlayersReset} players.");
-    }
+    /// <summary>Remove every player. Needs pingpong.admin.</summary>
+    public async Task<int> ResetAll(CancellationToken cancellationToken = default) =>
+        Output.Show(await ops.ResetAll(caller.Current, cancellationToken), false, PingPongJson.Default.Cleared,
+            c => Console.WriteLine("removed " + c.Players + " players"));
 }

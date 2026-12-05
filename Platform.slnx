@@ -2,17 +2,21 @@
   <Folder Name="/src/">
     <Project Path="src/Platform.AppHost/Platform.AppHost.csproj" />
     <Project Path="src/Platform.Cli/Platform.Cli.csproj" />
+    <Project Path="src/Platform.Core/Platform.Core.csproj" />
     <Project Path="src/Platform.Data/Platform.Data.csproj" />
     <Project Path="src/Platform.Host/Platform.Host.csproj" />
+    <Project Path="src/Platform.Mcp/Platform.Mcp.csproj" />
     <Project Path="src/Platform.Migrate/Platform.Migrate.csproj" />
     <Project Path="src/Platform.Modules/Platform.Modules.csproj" />
     <Project Path="src/Platform.Orleans/Platform.Orleans.csproj" />
     <Project Path="src/Platform.ServiceDefaults/Platform.ServiceDefaults.csproj" />
+    <Project Path="src/Platform.Sql/Platform.Sql.csproj" />
   </Folder>
   <Folder Name="/modules/" />
   <Folder Name="/modules/PingPong/">
-    <Project Path="modules/PingPong/PingPong.Contracts/PingPong.Contracts.csproj" />
-    <Project Path="modules/PingPong/PingPong.Domain/PingPong.Domain.csproj" />
+    <Project Path="modules/PingPong/PingPong.Core/PingPong.Core.csproj" />
+    <Project Path="modules/PingPong/PingPong.Grains/PingPong.Grains.csproj" />
+    <Project Path="modules/PingPong/PingPong.Mcp/PingPong.Mcp.csproj" />
     <Project Path="modules/PingPong/PingPong.Module/PingPong.Module.csproj" />
     <Project Path="modules/PingPong/tests/PingPong.Tests/PingPong.Tests.csproj" />
   </Folder>

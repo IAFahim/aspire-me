@@ -17,5 +17,13 @@ public sealed class ModuleSelectionTests(HostWithoutPingPong host) : IClassFixtu
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/pingpong/players", ct)).StatusCode);
     }
 
+    [Fact]
+    public void An_unknown_module_name_stops_the_host()
+    {
+        using var host = new HostWithUnknownModule();
+        var error = Assert.Throws<InvalidOperationException>(() => host.CreateClient());
+        Assert.Contains("ofice", error.Message);
+    }
+
     private sealed record PlatformDto(string[] Modules, string Environment);
 }

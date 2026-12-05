@@ -1,92 +1,83 @@
 using System.Reflection;
-using PingPong.Contracts;
-using PingPong.Domain;
+using PingPong.Core;
+using PingPong.Grains;
 
 namespace PingPong.Tests;
 
-/// <summary>
-/// PingPong's own dependency rules (the platform-wide ones are in tests/Platform.Tests), checked over the compiled assemblies
-/// (including transitive references), not over .csproj files.
-/// </summary>
 public sealed class ArchitectureTests
 {
-    private static readonly Assembly Contracts = typeof(PingRequest).Assembly;
-    private static readonly Assembly Domain = typeof(IPlayerGrain).Assembly;
-    private static readonly Assembly Cli = typeof(Platform.Cli.PlatApi).Assembly;
+    static readonly Assembly Core = typeof(Game).Assembly;
+    static readonly Assembly Grains = typeof(IPlayerGrain).Assembly;
+    static readonly Assembly Mcp = typeof(PingPong.Mcp.PingPongTools).Assembly;
+    static readonly Assembly Cli = typeof(Platform.Cli.PlatHttp).Assembly;
 
     [Fact]
-    public void Contracts_references_only_the_base_library()
-    {
-        var offenders = Contracts.GetReferencedAssemblies()
-            .Select(a => a.Name!)
-            .Where(name => !IsFramework(name))
-            .ToList();
+    public void Core_needs_only_the_base_library_and_the_platform_core() =>
+        Assert.Equal(["Platform.Core"], Direct(Core));
 
-        Assert.Empty(offenders);
+    [Fact]
+    public void Grains_hold_no_door_and_the_doors_hold_no_grain()
+    {
+        Assert.DoesNotContain(Reachable(Grains), n => n.StartsWith("ModelContextProtocol", StringComparison.Ordinal) || n is "Platform.Modules" or "PingPong.Mcp" or "Microsoft.AspNetCore.Http.Abstractions");
+        Assert.DoesNotContain(Reachable(Mcp), n => n.StartsWith("Orleans", StringComparison.Ordinal) || n.StartsWith("Microsoft.Orleans", StringComparison.Ordinal) || n == "PingPong.Grains");
     }
 
     [Fact]
-    public void Cli_reaches_ping_pong_through_its_contracts_only()
+    public void Cli_runs_the_whole_game_without_a_host()
     {
-        var references = TransitiveReferences(Cli);
-        Assert.DoesNotContain(references, name => name.StartsWith("Orleans", StringComparison.Ordinal));
-        Assert.DoesNotContain("PingPong.Domain", references);
-        Assert.DoesNotContain("PingPong.Module", references);
-        Assert.Contains("PingPong.Contracts", references);
+        var reachable = Reachable(Cli);
+        Assert.Contains("PingPong.Core", reachable);
+        Assert.DoesNotContain(reachable, n => n is "PingPong.Grains" or "PingPong.Module" or "Platform.Host" || n.StartsWith("Microsoft.Orleans", StringComparison.Ordinal) || n.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void Domain_never_references_Contracts()
+    public void Stored_grain_state_uses_only_base_types()
     {
-        Assert.DoesNotContain("PingPong.Contracts", TransitiveReferences(Domain));
-        Assert.Contains(TransitiveReferences(Domain), name => name.StartsWith("Orleans", StringComparison.Ordinal));
+        var states = Grains.GetTypes().Where(t => t.Name.EndsWith("State", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(states);
+        Assert.All(states.SelectMany(t => t.GetProperties()), p => Assert.Equal(typeof(object).Assembly, p.PropertyType.Assembly));
     }
 
     [Fact]
-    public void Stored_grain_state_uses_no_Contracts_types()
+    public void Grain_names_on_the_wire_are_frozen()
     {
-        var stateTypes = Domain.GetTypes().Where(t => t.Name.EndsWith("State", StringComparison.Ordinal)).ToList();
-        Assert.NotEmpty(stateTypes);
-        foreach (var type in stateTypes)
-        {
-            foreach (var property in type.GetProperties())
-            {
-                Assert.NotEqual(Contracts, property.PropertyType.Assembly);
-            }
-        }
+        Assert.Equal("PingPong.IPlayerGrain", typeof(IPlayerGrain).GetCustomAttribute<AliasAttribute>()!.Alias);
+        Assert.Equal("PingPong.ILeaderboardGrain", typeof(ILeaderboardGrain).GetCustomAttribute<AliasAttribute>()!.Alias);
+        Assert.Equal("player", GrainTypeOf(typeof(PlayerGrain)));
+        Assert.Equal("leaderboard", GrainTypeOf(typeof(LeaderboardGrain)));
     }
 
-    private static bool IsFramework(string name) =>
-        name is "netstandard" or "mscorlib" or "System" || name.StartsWith("System.", StringComparison.Ordinal);
+    static string GrainTypeOf(Type grain) =>
+        (string)grain.GetCustomAttributesData().Single(a => a.AttributeType == typeof(GrainTypeAttribute)).ConstructorArguments[0].Value!;
 
-    /// <summary>Every non-framework assembly reachable from <paramref name="root"/>.</summary>
-    private static HashSet<string> TransitiveReferences(Assembly root)
+    static bool IsBase(string name) => name is "netstandard" or "mscorlib" or "System" || name.StartsWith("System.", StringComparison.Ordinal);
+
+    static List<string> Direct(Assembly assembly) =>
+        [.. assembly.GetReferencedAssemblies().Select(a => a.Name!).Where(n => !IsBase(n)).Order(StringComparer.Ordinal)];
+
+    static HashSet<string> Reachable(Assembly root)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var queue = new Queue<Assembly>([root]);
         while (queue.TryDequeue(out var assembly))
         {
-            foreach (var reference in assembly.GetReferencedAssemblies())
+            foreach (var name in assembly.GetReferencedAssemblies().Select(a => a.Name!).Where(n => !IsBase(n) && seen.Add(n)))
             {
-                if (IsFramework(reference.Name!) || reference.Name!.StartsWith("Microsoft.", StringComparison.Ordinal) && !reference.Name.StartsWith("Microsoft.Orleans", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                if (seen.Add(reference.Name!))
-                {
-                    try
-                    {
-                        queue.Enqueue(Assembly.Load(reference));
-                    }
-                    catch (FileNotFoundException)
-                    {
-                        // Not deployed next to the tests; the name is still recorded.
-                    }
-                }
+                Load(name, queue);
             }
         }
 
         return seen;
+    }
+
+    static void Load(string name, Queue<Assembly> queue)
+    {
+        try
+        {
+            queue.Enqueue(Assembly.Load(name));
+        }
+        catch (FileNotFoundException)
+        {
+        }
     }
 }

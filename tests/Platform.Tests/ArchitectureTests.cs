@@ -9,7 +9,7 @@ namespace Platform.Tests;
 public sealed class ArchitectureTests
 {
     private static readonly Assembly Kernel = typeof(Platform.Modules.IModule).Assembly;
-    private static readonly Assembly Cli = typeof(Platform.Cli.PlatApi).Assembly;
+    private static readonly Assembly Cli = typeof(Platform.Cli.PlatHttp).Assembly;
     private static readonly Assembly Host = typeof(Program).Assembly;
 
     /// <summary>Every module the host composes, found through its references (the host names each one explicitly).</summary>
@@ -17,21 +17,20 @@ public sealed class ArchitectureTests
         Host.GetReferencedAssemblies().Where(a => a.Name!.EndsWith(".Module", StringComparison.Ordinal)).Select(Assembly.Load).ToList();
 
     [Fact]
-    public void Kernel_needs_nothing_beyond_aspnet()
+    public void Kernel_needs_nothing_beyond_aspnet_and_the_core()
     {
-        var offenders = Kernel.GetReferencedAssemblies().Select(a => a.Name!).Where(n => !IsFramework(n) && !n.StartsWith("Microsoft.", StringComparison.Ordinal)).ToList();
+        var offenders = Kernel.GetReferencedAssemblies().Select(a => a.Name!).Where(n => !IsFramework(n) && !n.StartsWith("Microsoft.", StringComparison.Ordinal) && n != "Platform.Core").ToList();
         Assert.Empty(offenders);
     }
 
     [Fact]
-    public void Cli_talks_http_only()
+    public void Cli_never_reaches_aspnet_orleans_or_a_module_host()
     {
         var references = TransitiveReferences(Cli);
-        Assert.DoesNotContain(references, n => n.StartsWith("Orleans", StringComparison.Ordinal) || n.StartsWith("Npgsql", StringComparison.Ordinal));
-        Assert.DoesNotContain(references, n => n.EndsWith(".Module", StringComparison.Ordinal) || n.EndsWith(".Domain", StringComparison.Ordinal));
-        Assert.DoesNotContain("Platform.Host", references);
-        Assert.All(references.Where(n => !n.StartsWith("Microsoft.", StringComparison.Ordinal)),
-            n => Assert.True(n.EndsWith(".Contracts", StringComparison.Ordinal) || n == "ConsoleAppFramework", $"CLI references {n}"));
+        var all = Cli.GetReferencedAssemblies().Select(a => a.Name!).Concat(references).ToList();
+        Assert.DoesNotContain(all, n => n.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal) || n.StartsWith("Orleans", StringComparison.Ordinal) || n.StartsWith("Microsoft.Orleans", StringComparison.Ordinal));
+        Assert.DoesNotContain(all, n => n.EndsWith(".Module", StringComparison.Ordinal) || n.EndsWith(".Grains", StringComparison.Ordinal));
+        Assert.DoesNotContain(all, n => n is "Platform.Host" or "Platform.Modules" or "Platform.Data" or "Platform.Orleans");
     }
 
     [Fact]

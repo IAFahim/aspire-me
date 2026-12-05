@@ -8,7 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Npgsql" />
-    <ProjectReference Include="..\Platform.Data\Platform.Data.csproj" />
+    <ProjectReference Include="..\Platform.Sql\Platform.Sql.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The platform database: Orleans clustering only. -->

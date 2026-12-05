@@ -1,4 +1,4 @@
-using Platform.Data;
+using Platform.Sql;
 
 namespace Platform.Migrate;
 
@@ -22,10 +22,10 @@ internal static class Program
             return 2;
         }
 
-        var secret = Environment.GetEnvironmentVariable(ModuleDatabase.SecretKey);
+        var secret = Environment.GetEnvironmentVariable(Logins.SecretKey);
         if (string.IsNullOrWhiteSpace(secret) || secret.Length < 16)
         {
-            Console.Error.WriteLine($"migrate: set {ModuleDatabase.SecretKey} (16 characters or more); the host derives every database login from it.");
+            Console.Error.WriteLine($"migrate: set {Logins.SecretKey} (16 characters or more); the host derives every database login from it.");
             return 2;
         }
 
